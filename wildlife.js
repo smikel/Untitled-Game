@@ -43,7 +43,7 @@ function startWildlife(){
  }
  // Search from above the feet, rejecting cliffs, submerged ground and walls.
  function ground(x,z,y){
-  if(x<1||z<1||x>126||z>126||solid(x,y+.42,z)||solid(x,y+.7,z))return null
+  if(x<low/4+1||z<low/4+1||x>high/4-1||z>high/4-1||solid(x,y+.42,z)||solid(x,y+.7,z))return null
   for(let h=y+.36;h>=y-.7;h-=.075)if(solid(x,h,z))return h<sea-.08?null:h+.035
   return null
  }
@@ -54,7 +54,7 @@ function startWildlife(){
    const r=near?3+Math.random()*4:7+Math.random()*8
    const x=p.x-Math.sin(angle)*r,z=p.z-Math.cos(angle)*r
    if(animals.some(b=>b!==a&&Math.hypot(b.model.position.x-x,b.model.position.z-z)<1.4))continue
-   for(let h=13;h>=sea;h--){
+   for(let h=16;h>=sea;h--){
     const y=ground(x,z,h)
     if(y===null||solid(x,y+1,z))continue
     a.model.position.set(x,y,z);a.base=y;a.model.visible=true

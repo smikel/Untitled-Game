@@ -55,7 +55,7 @@ function flushFall(){
  dirty.clear()
  // A falling object may land on the player. Recover above it.
  if(blocked(camera.position.x,bodyY,camera.position.z)){
-  while(bodyY<18&&blocked(camera.position.x,bodyY,camera.position.z))bodyY+=.125
+  while(bodyY<H/4+2&&blocked(camera.position.x,bodyY,camera.position.z))bodyY+=.125
   camera.position.y=bodyY
  }
  draw();wake()

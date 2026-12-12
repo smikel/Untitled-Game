@@ -1,7 +1,7 @@
 const T=THREE,$=id=>document.getElementById(id)
 const canvas=document.querySelector('canvas'),dialog=document.querySelector('dialog')
 const renderer=new T.WebGLRenderer({canvas,antialias:true})
-const scene=new T.Scene(),camera=new T.PerspectiveCamera(70,1,.035,110)
+const scene=new T.Scene(),camera=new T.PerspectiveCamera(70,1,.035,360)
 scene.background=new T.Color(0x9cdfea)
 scene.fog=new T.Fog(0x9cdfea,9,21)
 const sun=new T.DirectionalLight(0xffe4be,2.15)
@@ -25,18 +25,49 @@ function coastline(){
   for(let j=2;j<poly.length;j++)vertices.push(...poly[0],...poly[j-1],...poly[j])
  }
  function point(x,z){
-  const i=index(Math.min(x,N-1),14,Math.min(z,N-1))
-  return [x/4,z/4,density[i]*.2+density[i+Y]*.8]
+  const i=index(Math.min(x,high-1),14,Math.min(z,high-1))
+  return [x/4,z/4,valueAt(i)*.2+valueAt(i+Y)*.8]
  }
- for(let z=0;z<N;z+=4)for(let x=0;x<N;x+=4){
-  const a=point(x,z),b=point(x+4,z),c=point(x+4,z+4),d=point(x,z+4)
-  clip([a,b,c]);clip([a,c,d])
+ const water=new T.Group()
+ const material=new T.MeshBasicMaterial({color:0x44bbce,transparent:true,opacity:.72,side:T.DoubleSide})
+ // Cull distant water tiles along with terrain at walking height.
+ for(let v=low;v<high;v+=128)for(let u=low;u<high;u+=128){
+  vertices.length=0
+  for(let z=v;z<v+128;z+=8)for(let x=u;x<u+128;x+=8){
+   const a=point(x,z),b=point(x+8,z),c=point(x+8,z+8),d=point(x,z+8)
+   clip([a,b,c]);clip([a,c,d])
+  }
+  if(!vertices.length)continue
+  const g=new T.BufferGeometry()
+  g.setAttribute('position',new T.Float32BufferAttribute(vertices,3))
+  g.computeBoundingSphere()
+  water.add(new T.Mesh(g,material))
  }
- const g=new T.BufferGeometry()
- g.setAttribute('position',new T.Float32BufferAttribute(vertices,3))
- const water=new T.Mesh(g,new T.MeshBasicMaterial({color:0x44bbce,transparent:true,opacity:.72,side:T.DoubleSide}))
  scene.add(water)
  return water
+}
+// A coarse relief map keeps the ground visible in high flight.
+let horizon
+function makeHorizon(){
+ const g=new T.PlaneGeometry(width/4,width/4,160,160)
+ g.rotateX(-Math.PI/2);g.translate(64,0,64)
+ const pos=g.attributes.position,colors=new Float32Array(pos.count*3)
+ for(let i=0;i<pos.count;i++){
+  const x=Math.min(high-1,Math.round(pos.getX(i)*4))
+  const z=Math.min(high-1,Math.round(pos.getZ(i)*4))
+  let h=heights[index(x,0,z)]/32
+  if(x>=0&&x<512&&z>=0&&z<512){
+   h=0
+   while(h<63&&valueAt(index(x,h+1,z))>0)h++
+  }
+  pos.setY(i,h/4-.32)
+  colors.set(rgb[h>42?2:h<18?3:0],3*i)
+ }
+ g.setAttribute('color',new T.BufferAttribute(colors,3))
+ g.computeVertexNormals()
+ const m=new T.Mesh(g,terrainMat)
+ scene.add(m)
+ return m
 }
 let ocean
 const terrainMat=new T.MeshLambertMaterial({vertexColors:true,flatShading:true,side:T.DoubleSide})
@@ -56,29 +87,51 @@ function rebuild(key){
  const mesh=new T.Mesh(g,terrainMat)
  chunks.set(key,mesh);scene.add(mesh)
 }
-// Keep only a moving disc of nearby chunk meshes in GPU memory.
+// Mesh nearby terrain immediately. Process incoming perimeter chunks
+// in small time slices, dropping obsolete requests when the camera moves.
 const loaded=new Set()
-let region=''
+let region='',queue=[],scheduled=false
+function drain(){
+ const end=performance.now()+4
+ while(queue.length&&performance.now()<end){
+  const key=queue.pop()
+  if(!loaded.has(key)){loaded.add(key);rebuild(key)}
+ }
+ scheduled=queue.length>0
+ if(scheduled)requestAnimationFrame(drain)
+ else if(!moving)draw()
+}
 function stream(){
  const cx=Math.floor(camera.position.x/4),cz=Math.floor(camera.position.z/4)
  if(region===cx+','+cz)return
+ const first=!loaded.size
  region=cx+','+cz
  const keep=new Set()
- for(let x=Math.max(0,cx-6);x<=Math.min(N/16-1,cx+6);x++)
-  for(let z=Math.max(0,cz-6);z<=Math.min(N/16-1,cz+6);z++){
-   if(Math.hypot(x-cx,z-cz)>6.6)continue
-   for(let y=floorY/16;y<H/16;y++){
-    const key=[x,y,z].join(',')
-    if(y<0&&!deepChunks.has(key))continue
+ queue=[]
+ for(let x=Math.max(low/16,cx-6);x<=Math.min(high/16-1,cx+6);x++)
+  for(let z=Math.max(low/16,cz-6);z<=Math.min(high/16-1,cz+6);z++){
+   const distance=Math.hypot(x-cx,z-cz)
+   if(distance>6.6)continue
+   function include(key){
     keep.add(key)
-    if(!loaded.has(key)){loaded.add(key);rebuild(key)}
+    if(loaded.has(key))return
+    if(first||distance<3){loaded.add(key);rebuild(key)}
+    else queue.push(key)
    }
+   for(let y=0;y<4;y++)include([x,y,z].join(','))
   }
+ for(const key of deepChunks){
+  const [x,,z]=key.split(',').map(Number)
+  if(Math.hypot(x-cx,z-cz)>6.6)continue
+  keep.add(key)
+  if(!loaded.has(key)){loaded.add(key);rebuild(key)}
+ }
  for(const key of loaded)if(!keep.has(key)){
   const m=chunks.get(key)
   if(m){scene.remove(m);m.geometry.dispose();chunks.delete(key)}
   loaded.delete(key)
  }
+ if(queue.length&&!scheduled){scheduled=true;requestAnimationFrame(drain)}
 }
 let revision=0
 const uncommitted=new Set()
@@ -87,11 +140,12 @@ let db,seed,initial,original,ready=false
 const changed=new Map(),pending=new Set(),undo=[],stroke=new Map()
 function status(text){$('saved').textContent='Island '+seed+' · '+text}
 function storeChange(i){
- const y=Math.floor(i/Y),local=i-y*Y,x=local%N,z=Math.floor(local/Z)
+ const y=Math.floor(i/Y),local=i-y*Y,x=local%width+low,z=Math.floor(local/Z)+low
  const key=[x>>4,y>>4,z>>4].join(',')
  if(!changed.has(key))changed.set(key,new Map())
  const edits=changed.get(key)
- if(i<0?!deep.has(i):density[i]===initial[i]&&kind[i]===original[i])edits.delete(i)
+ const [d,m]=baseSample(i)
+ if(valueAt(i)===d&&materialAt(i)===m)edits.delete(i)
  else edits.set(i,(((x&15)|((y&15)<<4)|((z&15)<<8))<<12)|((valueAt(i)&255)<<4)|materialAt(i))
  pending.add(key)
  // Affected edges may be owned by a neighbouring chunk.
@@ -100,7 +154,7 @@ function storeChange(i){
    for(let c=(z-1)>>4;c<=(z+1)>>4;c++){
     const id=[a,b,c].join(',')
     dirty.add(id)
-    if(b<0&&!deepChunks.has(id)){deepChunks.add(id);region=''}
+    if((b<0||b>=4)&&!deepChunks.has(id)){deepChunks.add(id);region=''}
    }
 }
 function save(){
@@ -151,7 +205,7 @@ async function start(){
   })
  }catch{db=null}
  seed??=Math.floor(Math.random()*99999)+1
- generate(seed);ocean=coastline();initial=density.slice();original=kind.slice()
+ generate(seed);ocean=coastline();horizon=makeHorizon();initial=density.slice();original=kind.slice()
  for(const [[x,y,z],record] of records)for(const packed of record){
   const i=index(x*16+((packed>>>12)&15),y*16+((packed>>>16)&15),z*16+((packed>>>20)&15))
   writeSample(i,(packed<<20)>>24,packed&15);storeChange(i)
@@ -162,10 +216,12 @@ async function start(){
   if(recovery?.seed===seed){
    for(const [key,entries] of recovery.edits){
     for(const i of changed.get(key)?.keys()||[]){
-     writeSample(i,initial[i]??127,original[i]??2)
+     writeSample(i,...baseSample(i))
     }
     changed.set(key,new Map());pending.add(key)
-    for(const [i,packed] of entries){
+    const [x,y,z]=key.split(',').map(Number)
+    for(const [,packed] of entries){
+     const i=index(x*16+((packed>>>12)&15),y*16+((packed>>>16)&15),z*16+((packed>>>20)&15))
      writeSample(i,(packed<<20)>>24,packed&15);storeChange(i)
     }
    }
@@ -224,17 +280,23 @@ function target(){
 function draw(){
  if(!ready)return
  stream();target()
- for(const m of chunks.values()){
+ const altitude=clamp((camera.position.y-13)/17,0,1)
+ scene.fog.near=9+altitude*(camera.position.y+15)
+ scene.fog.far=21+altitude*(camera.position.y+100)
+ horizon.visible=altitude>0
+ function cull(m){
   const sphere=m.geometry.boundingSphere
-  m.visible=camera.position.distanceTo(sphere.center)<19+sphere.radius
+  m.visible=camera.position.distanceTo(sphere.center)<scene.fog.far+sphere.radius
  }
+ chunks.forEach(cull)
+ ocean.children.forEach(cull)
  $('aim').style.display=document.pointerLockElement?'block':'none'
  $('undo').disabled=!undo.length
  renderer.render(scene,camera)
 }
 function home(){
  camera.position.set(64,15,70)
- while(camera.position.y<18&&blocked(64,camera.position.y,70))camera.position.y+=.25
+ while(camera.position.y<H/4+2&&blocked(64,camera.position.y,70))camera.position.y+=.25
  while(camera.position.y>floorY/4+eye&&!blocked(64,camera.position.y-.025,70))camera.position.y-=.025
  bodyY=camera.position.y;flying=false;velocity=0;grounded=true;lastSpace=-Infinity;mode();wake()
  yaw=.08;pitch=-.32
@@ -254,9 +316,9 @@ function sculpt(){
  }
  const [a,b,c]=brush.position.clone().multiplyScalar(4).toArray(),r=radius*4
  const smooth=keys.has('q'),averages=[]
- for(let z=Math.max(2,Math.floor(c-r-1));z<=Math.min(N-3,c+r+1);z++)
-  for(let y=Math.max(floorY+2,Math.floor((column?column.bottom:b)-r-1));y<=Math.min(H-3,b+r+1);y++)
-   for(let x=Math.max(2,Math.floor(a-r-1));x<=Math.min(N-3,a+r+1);x++){
+ for(let z=Math.max(low+2,Math.floor(c-r-1));z<=Math.min(high-3,c+r+1);z++)
+  for(let y=Math.max(floorY+2,Math.floor(b-r-2));y<=Math.min(H-3,b+r+1);y++)
+   for(let x=Math.max(low+2,Math.floor(a-r-1));x<=Math.min(high-3,a+r+1);x++){
     const u=x-a,v=column?y-clamp(y,column.bottom,b):y-b,w=z-c
     const dist=shape===0?Math.hypot(u,v,w):shape===1?Math.max(Math.abs(u),Math.abs(v),Math.abs(w)):Math.max(Math.hypot(u,w),Math.abs(v))
     const i=index(x,y,z),old=valueAt(i)
@@ -349,7 +411,7 @@ $('new').onclick=()=>{
 function solid(x,y,z){
  x*=4;y*=4;z*=4
  if(y<=floorY)return true
- if(x<0||z<0||x>=N-1||y>=H-1||z>=N-1)return false
+ if(x<low||z<low||x>=high-1||y>=H-1||z>=high-1)return false
  const i=index(Math.floor(x),Math.floor(y),Math.floor(z))
  const u=x%1,v=y-Math.floor(y),w=z%1
  const row=k=>valueAt(k)*(1-u)+valueAt(k+1)*u
@@ -357,11 +419,35 @@ function solid(x,y,z){
  return plane(i)*(1-w)+plane(i+Z)*w>0
 }
 const eye=1.55
+// Rounded feet and head let the player slip past tapering rock and foliage.
+const footprint=[[.12,0],[-.12,0],[0,.12],[0,-.12]]
 function blocked(x,y,z){
- for(const [dx,dz] of [[0,0],[.2,0],[-.2,0],[0,.2],[0,-.2]]){
-  for(let h=0;h<=1.76;h+=.22)if(solid(x+dx,y-eye+h,z+dz))return true
+ for(let n=0;n<=8;n++){
+  const h=y-eye+n*.21
+  if(solid(x,h,z))return true
+  const taper=n===0||n===8?.5:1
+  for(const [dx,dz] of footprint){
+   if(solid(x+dx*taper,h,z+dz*taper))return true
+  }
  }
  return false
+}
+// When a lip catches one shoulder, look just to either side for clearance.
+// Move toward an opening at walking speed, never teleport across a wall.
+function guideThrough(p,dir,dt){
+ const length=Math.hypot(dir.x,dir.z)
+ if(!length)return
+ const x=dir.x/length,z=dir.z/length
+ for(let n=1;n<=5;n++)for(const side of [1,-1]){
+  const reach=n*.04*side
+  const tx=p.x-z*reach,tz=p.z+x*reach
+  if(blocked(tx,bodyY,tz)||blocked(tx+x*.12,bodyY,tz+z*.12))continue
+  const slide=side*Math.min(n*.04,dt*3)
+  const nextX=p.x-z*slide,nextZ=p.z+x*slide
+  if(!blocked(nextX,bodyY,nextZ)){
+   p.x=nextX;p.z=nextZ;return
+  }
+ }
 }
 let bodyY=0
 let flying=false,grounded=false,velocity=0,lastSpace=-Infinity,gravity=16
@@ -412,17 +498,18 @@ function physics(dt){
  const p=camera.position
  const dir=new T.Vector3(keys.has('d')-keys.has('a'),flying?keys.has(' ')-keys.has('shift'):0,keys.has('s')-keys.has('w'))
  dir.normalize().applyAxisAngle(new T.Vector3(0,1,0),yaw)
- dir.multiplyScalar(dt*(flying?8:4.5))
- const before=bodyY
+ dir.multiplyScalar(dt*(flying?(keys.has('e')?22:9):4.5))
+ const before=bodyY,startX=p.x,startZ=p.z
  for(const axis of ['x','z']){
   if(!dir[axis])continue
   const old=p[axis]
-  p[axis]=clamp(old+dir[axis],.5,(N-1)/4-.5)
+  p[axis]=clamp(old+dir[axis],low/4+.5,(high-1)/4-.5)
   if(blocked(p.x,bodyY,p.z)){
    const climbed=grounded&&stepUp(p.x,p.z,axis==='x'?old:p.x,axis==='z'?old:p.z)
    if(!climbed)p[axis]=old
   }
  }
+ if(p.x===startX&&p.z===startZ)guideThrough(p,dir,dt)
  velocity=flying?0:Math.max(-13,velocity-gravity*dt)
  const dy=flying?dir.y:velocity*dt
  const follow=grounded&&!flying&&velocity<=0
@@ -434,7 +521,7 @@ function physics(dt){
  }else if(dy>0&&blocked(p.x,bodyY+dy,p.z)){
   velocity=0
  }else{
-  bodyY=Math.min(27,bodyY+dy)
+  bodyY=Math.min(H/4+12,bodyY+dy)
   grounded=false
  }
  if(!grounded)p.y+=bodyY-before

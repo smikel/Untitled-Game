@@ -12,8 +12,8 @@ const slope=await p.evaluate(()=>{
  const prev=[]
  for(let z=270;z<290;z++)for(let x=250;x<=280;x++)for(let y=15;y<=40;y++){
   const i=index(x,y,z)
-  prev.push([i,density[i]])
-  density[i]=encode(23+.2*(x-256)-y)
+  prev.push([i,density[localIndex(i)]])
+  density[localIndex(i)]=encode(23+.2*(x-256)-y)
  }
  home()
  yaw=0
@@ -27,7 +27,7 @@ const slope=await p.evaluate(()=>{
  }
  keys.clear()
  const climb=camera.position.y-initialY
- for(const [i,v] of prev)density[i]=v
+ for(const [i,v] of prev)density[localIndex(i)]=v
  home()
  return {maxStep,climb}
 })
