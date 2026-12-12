@@ -308,11 +308,13 @@ function change(i,d,m){
  if(!stroke.has(i))stroke.set(i,[valueAt(i),materialAt(i)])
  writeSample(i,d,m);storeChange(i)
 }
+// Addition advances 10 cm per pulse. A tap gets one pulse before repeat.
+const addStep=.10,addPeriod=400,eyeClearance=1.5
 function sculpt(){
  if(!ready||button===null||!brush.visible)return
  if(column){
   if(column.tip.y>=(H-3)/4)return
-  column.tip.y=Math.min((H-3)/4,column.tip.y+.25)
+  column.tip.y=Math.min((H-3)/4,column.tip.y+addStep)
   brush.position.copy(column.tip)
  }
  const [a,b,c]=brush.position.clone().multiplyScalar(4).toArray(),r=radius*4
@@ -329,12 +331,13 @@ function sculpt(){
      averages.push([i,Math.round(mean),materialAt(i)])
     }else{
      const add=button===2
-     // Limit the growth per pulse even with a two-metre brush.
+     // Keep the brush edge out of the view, even with the largest radius.
+     if(add&&Math.hypot(x/4-camera.position.x,y/4-camera.position.y,z/4-camera.position.z)<eyeClearance+.25)continue
      if(add&&Math.hypot(x/4-camera.position.x,z/4-camera.position.z)<.55&&
         y/4>camera.position.y-eye-.1&&y/4<camera.position.y+.55)continue
      // Limit the first stamp to a shallow cap. Each pulse lifts the same
      // footprint, independent of which face the cursor now intersects.
-     const fill=column?encode(Math.min(r-dist,b-y)):Math.min(old+24,encode(r-dist))
+     const fill=column?encode(Math.min(r-dist,b-y)):Math.min(old+encode(addStep*4),encode(r-dist))
      const d=add?Math.max(old,fill):Math.min(old,encode(dist-r))
      change(i,d,add&&d>0&&d>old?material:materialAt(i))
     }
@@ -378,7 +381,12 @@ canvas.onpointerdown=e=>{
  if(button===2&&vertical&&!keys.has('q')&&brush.visible){
   column={tip:brush.position.clone(),bottom:brush.position.y*4}
  }
- sculpt();timer=setTimeout(()=>{sculpt();timer=setInterval(sculpt,210)},420)
+ const adding=button===2&&!keys.has('q')
+ sculpt()
+ timer=setTimeout(()=>{
+  sculpt()
+  timer=setInterval(sculpt,adding?addPeriod:210)
+ },adding?600:420)
 }
 canvas.onpointermove=e=>{
  if(document.pointerLockElement||keys.has('l')||e.buttons&4){
