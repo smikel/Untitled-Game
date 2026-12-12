@@ -1,8 +1,18 @@
 // One byte of signed distance-like density and one material byte per sample.
 // Positive density is solid. Coordinates here are in quarter metres.
-const N=512,H=64,Y=N,Z=N*H,offset=[1,Y,Z],total=Z*N
+const N=512,H=64,Z=N,Y=N*N,offset=[1,Y,Z],total=Y*H
 const index=(x,y,z)=>x+y*Y+z*Z
 const density=new Int8Array(total),kind=new Uint8Array(total)
+// Negative sample indices represent solid rock down to the protected floor.
+// Only exceptions to that field need storage or meshing.
+const floorY=-256,deep=new Map(),deepChunks=new Set()
+const valueAt=i=>i>=0?density[i]:(deep.get(i)?.[0]??127)
+const materialAt=i=>i>=0?kind[i]:(deep.get(i)?.[1]??2)
+function writeSample(i,d,m){
+ if(i>=0){density[i]=d;kind[i]=m}
+ else if(d===127&&m===2)deep.delete(i)
+ else deep.set(i,[d,m])
+}
 const palette=['#8bc956','#b87042','#8995ad','#edaa58','#319879','#6e4234','#ffd65b','#b988e2']
 const clamp=(x,a,b)=>Math.min(b,Math.max(a,x))
 const encode=d=>clamp(Math.round(d*36),-127,127)||-1
@@ -18,10 +28,10 @@ function generate(seed){
   return 23+clamp((r-24)/56,0,1)*(valley+ridge-18*river)-Math.max(0,r-212)*.86
  }
  for(let z=0;z<N;z++)for(let x=0;x<N;x++){
-  const h=height(x,z)
+  const h=Math.max(4,height(x,z))
   for(let y=0;y<H;y++){
    const i=index(x,y,z),d=h-y
-   density[i]=encode(Math.min(d,x-1.5,z-1.5,N-2.5-x,N-2.5-z,y-1.5))
+   density[i]=encode(d)
    kind[i]=d>7||h>36?2:d>1.4?1:h<17?3:0
   }
  }
@@ -82,7 +92,7 @@ function triangulate(cx,cy,cz){
   if(cache.has(i))return cache.get(i)
   let u=0,v=0,w=0,count=0
   for(const [a,b] of edges){
-   const p=density[i+corners[a]],q=density[i+corners[b]]
+   const p=valueAt(i+corners[a]),q=valueAt(i+corners[b])
    if((p>0)===(q>0))continue
    const t=p/(p-q)
    u+=(a&1)+((b-a)===1?t:0)
@@ -96,11 +106,11 @@ function triangulate(cx,cy,cz){
  }
  for(let z=cz*16;z<(cz+1)*16;z++)for(let y=cy*16;y<(cy+1)*16;y++)
   for(let x=cx*16;x<(cx+1)*16;x++){
-   if(!x||!y||!z||x>=N-1||y>=H-1||z>=N-1)continue
-   const i=index(x,y,z),solid=density[i]>0
+   if(!x||!z||x>=N-1||y>=H-1||z>=N-1)continue
+   const i=index(x,y,z),solid=valueAt(i)>0
    for(let d=0;d<3;d++){
     const j=i+offset[d]
-    if(solid===(density[j]>0))continue
+    if(solid===(valueAt(j)>0))continue
     const a=(d+1)%3,b=(d+2)%3
     const quad=[0,1,3,2].map(mask=>{
      const p=[x,y,z]
@@ -108,7 +118,7 @@ function triangulate(cx,cy,cz){
      if(mask&2)p[b]--
      return vertex(index(...p),...p)
     })
-    const material=kind[solid?i:j]
+    const material=materialAt(solid?i:j)
     for(const k of solid?[0,1,2,0,2,3]:[0,2,1,0,3,2]){
      positions.push(...quad[k]);colors.push(material)
     }

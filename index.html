@@ -23,17 +23,17 @@ i{display:block;background:var(--color);width:30px;height:22px;margin:0 auto 4px
 dialog{max-width:min(90%,430px);padding:24px;line-height:1.6}
 dialog::backdrop{background:#1238}
 #saved{display:block;text-shadow:0 1px 3px #123;color:white}
-@media(max-width:740px){button,a{padding:6px 4px}footer{max-width:98%;flex-wrap:wrap;justify-content:center;width:400px}#hint{bottom:calc(4% + 150px);font-size:10px}nav{font-size:11px}#saved{font-size:10px}}
+@media(max-width:900px){button,a{padding:6px 4px}footer{max-width:98%;flex-wrap:wrap;justify-content:center;width:400px}#hint{bottom:calc(4% + 150px);font-size:10px}nav{font-size:11px}#saved{font-size:10px}}
 #flight{background:#123c;padding:8px 12px;border-radius:14px} @media(max-width:840px){header{flex-wrap:wrap}nav{margin-top:4px}}
 </style>
 <canvas></canvas>
 <header><div><h1>Vector <span>Vale</span></h1><small id="saved">Generating island…</small></div><div id="flight"></div><nav><button id="gravity">Gravity · Normal</button><button id="look">F · Mouse look</button><button id="home">Home</button><a href="builder.html">Builder</a><button id="help">?</button></nav></header>
 <div id="aim" hidden>+</div>
-<div id="hint">Left digs · Right adds · Wheel sizes · Double Space flies</div>
-<footer><button id="shape">Sphere</button><button id="radius">1 m</button><button id="undo">Undo</button></footer>
+<div id="hint">Left digs · Hold right to grow straight up · B switches mode</div>
+<footer><button id="axis">↑ Vertical</button><button id="shape">Sphere</button><button id="radius">1 m</button><button id="undo">Undo</button></footer>
 <dialog><h2>Sculpt the island</h2>
 <p>Press F to look around with the mouse, Esc to release. Without mouse look, hold L and move the mouse. Fly with WASD, Space to jump. Double-tap Space to toggle flight. Fly up with Space and down with Shift. H brings you home.</p>
-<p>Hold left to dig or right to add. Hold Q while brushing to smooth. Scroll for radius, R for shape and 1–8 for material. Alt snaps to half metres. Z undoes a stroke.</p>
+<p>Hold left to dig. Hold right to grow straight up from your first click. Press B for surface building. Hold Q while brushing to smooth. Scroll for radius, R for shape and 1–8 for material. Alt snaps to half metres. Z undoes a stroke.</p>
 <p>Changes save in this browser. Builder opens the earlier vector sandbox with its own saves.</p>
 <button class="active" onclick="this.parentElement.close()">Explore</button>
 <a href="island/">Original island</a><button id="new">New island</button></dialog>

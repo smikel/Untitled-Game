@@ -7,8 +7,38 @@ scene.fog=new T.Fog(0x9cdfea,9,21)
 const sun=new T.DirectionalLight(0xffe4be,2.15)
 sun.position.set(5,9,4)
 scene.add(sun,new T.HemisphereLight(0xfffcee,0xc2c7ee,1.8))
-const water=new T.Mesh(new T.PlaneGeometry(150,150),new T.MeshBasicMaterial({color:0x44bbce,transparent:true,opacity:.72,side:T.DoubleSide}))
-water.rotation.x=-Math.PI/2;water.position.set(64,3.7,64);scene.add(water)
+// Clip the ocean to the original sea-level contour. Digging a shaft
+// inland never creates water. Interpolate the shoreline within each triangle.
+const sea=3.7
+function coastline(){
+ const vertices=[]
+ function clip(tri){
+  const poly=[]
+  for(let i=0;i<3;i++){
+   const [x,z,h]=tri[i], [u,v,k]=tri[(i+1)%3]
+   if(h<0)poly.push([x,sea,z])
+   if((h<0)!==(k<0)){
+    const t=h/(h-k)
+    poly.push([x+t*(u-x),sea,z+t*(v-z)])
+   }
+  }
+  for(let j=2;j<poly.length;j++)vertices.push(...poly[0],...poly[j-1],...poly[j])
+ }
+ function point(x,z){
+  const i=index(Math.min(x,N-1),14,Math.min(z,N-1))
+  return [x/4,z/4,density[i]*.2+density[i+Y]*.8]
+ }
+ for(let z=0;z<N;z+=4)for(let x=0;x<N;x+=4){
+  const a=point(x,z),b=point(x+4,z),c=point(x+4,z+4),d=point(x,z+4)
+  clip([a,b,c]);clip([a,c,d])
+ }
+ const g=new T.BufferGeometry()
+ g.setAttribute('position',new T.Float32BufferAttribute(vertices,3))
+ const water=new T.Mesh(g,new T.MeshBasicMaterial({color:0x44bbce,transparent:true,opacity:.72,side:T.DoubleSide}))
+ scene.add(water)
+ return water
+}
+let ocean
 const terrainMat=new T.MeshLambertMaterial({vertexColors:true,flatShading:true,side:T.DoubleSide})
 const rgb=palette.map(c=>new T.Color(c).toArray())
 const chunks=new Map(),dirty=new Set()
@@ -37,8 +67,9 @@ function stream(){
  for(let x=Math.max(0,cx-6);x<=Math.min(N/16-1,cx+6);x++)
   for(let z=Math.max(0,cz-6);z<=Math.min(N/16-1,cz+6);z++){
    if(Math.hypot(x-cx,z-cz)>6.6)continue
-   for(let y=0;y<H/16;y++){
+   for(let y=floorY/16;y<H/16;y++){
     const key=[x,y,z].join(',')
+    if(y<0&&!deepChunks.has(key))continue
     keep.add(key)
     if(!loaded.has(key)){loaded.add(key);rebuild(key)}
    }
@@ -56,17 +87,21 @@ let db,seed,initial,original,ready=false
 const changed=new Map(),pending=new Set(),undo=[],stroke=new Map()
 function status(text){$('saved').textContent='Island '+seed+' · '+text}
 function storeChange(i){
- const x=i%N,y=Math.floor(i/Y)%H,z=Math.floor(i/Z)
+ const y=Math.floor(i/Y),local=i-y*Y,x=local%N,z=Math.floor(local/Z)
  const key=[x>>4,y>>4,z>>4].join(',')
  if(!changed.has(key))changed.set(key,new Map())
  const edits=changed.get(key)
- if(density[i]===initial[i]&&kind[i]===original[i])edits.delete(i)
- else edits.set(i,(((x&15)|((y&15)<<4)|((z&15)<<8))<<12)|((density[i]&255)<<4)|kind[i])
+ if(i<0?!deep.has(i):density[i]===initial[i]&&kind[i]===original[i])edits.delete(i)
+ else edits.set(i,(((x&15)|((y&15)<<4)|((z&15)<<8))<<12)|((valueAt(i)&255)<<4)|materialAt(i))
  pending.add(key)
  // Affected edges may be owned by a neighbouring chunk.
  for(let a=(x-1)>>4;a<=(x+1)>>4;a++)
   for(let b=(y-1)>>4;b<=(y+1)>>4;b++)
-   for(let c=(z-1)>>4;c<=(z+1)>>4;c++)dirty.add([a,b,c].join(','))
+   for(let c=(z-1)>>4;c<=(z+1)>>4;c++){
+    const id=[a,b,c].join(',')
+    dirty.add(id)
+    if(b<0&&!deepChunks.has(id)){deepChunks.add(id);region=''}
+   }
 }
 function save(){
  if(!db)return status('Session only')
@@ -116,10 +151,10 @@ async function start(){
   })
  }catch{db=null}
  seed??=Math.floor(Math.random()*99999)+1
- generate(seed);initial=density.slice();original=kind.slice()
+ generate(seed);ocean=coastline();initial=density.slice();original=kind.slice()
  for(const [[x,y,z],record] of records)for(const packed of record){
   const i=index(x*16+((packed>>>12)&15),y*16+((packed>>>16)&15),z*16+((packed>>>20)&15))
-  density[i]=(packed>>>4)&255;kind[i]=packed&15;storeChange(i)
+  writeSample(i,(packed<<20)>>24,packed&15);storeChange(i)
  }
  pending.clear()
  try{
@@ -127,11 +162,11 @@ async function start(){
   if(recovery?.seed===seed){
    for(const [key,entries] of recovery.edits){
     for(const i of changed.get(key)?.keys()||[]){
-     density[i]=initial[i];kind[i]=original[i]
+     writeSample(i,initial[i]??127,original[i]??2)
     }
     changed.set(key,new Map());pending.add(key)
     for(const [i,packed] of entries){
-     density[i]=(packed>>>4)&255;kind[i]=packed&15;storeChange(i)
+     writeSample(i,(packed<<20)>>24,packed&15);storeChange(i)
     }
    }
   }
@@ -143,6 +178,13 @@ async function start(){
 const names=['Grass','Earth','Stone','Sand','Pine','Wood','Gold','Lilac']
 const shapes=['Sphere','Cube','Cylinder']
 let material=3,shape=0,radius=1,button=null,yaw=0,pitch=0
+let vertical=true,column=null
+$('axis').onclick=()=>{
+ finish()
+ vertical=!vertical
+ $('axis').textContent=vertical?'↑ Vertical':'Surface'
+ $('hint').textContent=vertical?'Hold right to grow straight up · B switches mode':'Right adds at cursor · B switches mode'
+}
 const keys=new Set(),cursor=new T.Vector2(),ray=new T.Raycaster()
 const brush=new T.Mesh(undefined,new T.MeshBasicMaterial({transparent:true,opacity:.55,depthWrite:false}))
 scene.add(brush)
@@ -166,6 +208,11 @@ $('radius').onclick=()=>{radius=radius>=2?.5:radius+.25;updateBrush()}
 $('shape').onclick=()=>{shape=(shape+1)%3;updateBrush()}
 function target(){
  camera.updateMatrixWorld()
+ if(column){
+  brush.visible=true
+  brush.position.copy(column.tip)
+  return
+ }
  ray.setFromCamera(cursor,camera)
  ray.far=15
  const hit=ray.intersectObjects([...chunks.values()],false)[0]
@@ -188,37 +235,45 @@ function draw(){
 function home(){
  camera.position.set(64,15,70)
  while(camera.position.y<18&&blocked(64,camera.position.y,70))camera.position.y+=.25
- while(camera.position.y>3&&!blocked(64,camera.position.y-.025,70))camera.position.y-=.025
- flying=false;velocity=0;grounded=true;lastSpace=-Infinity;mode();wake()
+ while(camera.position.y>floorY/4+eye&&!blocked(64,camera.position.y-.025,70))camera.position.y-=.025
+ bodyY=camera.position.y;flying=false;velocity=0;grounded=true;lastSpace=-Infinity;mode();wake()
  yaw=.08;pitch=-.32
  camera.rotation.set(pitch,yaw,0,'YXZ');cursor.set(0,0);draw()
 }
 function change(i,d,m){
- if(d===density[i]&&m===kind[i])return
- if(!stroke.has(i))stroke.set(i,[density[i],kind[i]])
- density[i]=d;kind[i]=m;storeChange(i)
+ if(d===valueAt(i)&&m===materialAt(i))return
+ if(!stroke.has(i))stroke.set(i,[valueAt(i),materialAt(i)])
+ writeSample(i,d,m);storeChange(i)
 }
 function sculpt(){
  if(!ready||button===null||!brush.visible)return
+ if(column){
+  if(column.tip.y>=(H-3)/4)return
+  column.tip.y=Math.min((H-3)/4,column.tip.y+.25)
+  brush.position.copy(column.tip)
+ }
  const [a,b,c]=brush.position.clone().multiplyScalar(4).toArray(),r=radius*4
- const smooth=keys.has('q'),source=density,averages=[]
+ const smooth=keys.has('q'),averages=[]
  for(let z=Math.max(2,Math.floor(c-r-1));z<=Math.min(N-3,c+r+1);z++)
-  for(let y=Math.max(2,Math.floor(b-r-1));y<=Math.min(H-3,b+r+1);y++)
+  for(let y=Math.max(floorY+2,Math.floor((column?column.bottom:b)-r-1));y<=Math.min(H-3,b+r+1);y++)
    for(let x=Math.max(2,Math.floor(a-r-1));x<=Math.min(N-3,a+r+1);x++){
-    const u=x-a,v=y-b,w=z-c
+    const u=x-a,v=column?y-clamp(y,column.bottom,b):y-b,w=z-c
     const dist=shape===0?Math.hypot(u,v,w):shape===1?Math.max(Math.abs(u),Math.abs(v),Math.abs(w)):Math.max(Math.hypot(u,w),Math.abs(v))
-    const i=index(x,y,z),old=source[i]
+    const i=index(x,y,z),old=valueAt(i)
     if(smooth){
      if(dist>r)continue
-     const mean=offset.reduce((sum,k)=>sum+source[i+k]+source[i-k],0)/6
-     averages.push([i,Math.round(mean),kind[i]])
+     const mean=offset.reduce((sum,k)=>sum+valueAt(i+k)+valueAt(i-k),0)/6
+     averages.push([i,Math.round(mean),materialAt(i)])
     }else{
      const add=button===2
      // Limit the growth per pulse even with a two-metre brush.
      if(add&&Math.hypot(x/4-camera.position.x,z/4-camera.position.z)<.55&&
         y/4>camera.position.y-eye-.1&&y/4<camera.position.y+.55)continue
-     const d=add?Math.max(old,Math.min(old+24,encode(r-dist))):Math.min(old,encode(dist-r))
-     change(i,d,add&&d>0&&d>old?material:kind[i])
+     // Limit the first stamp to a shallow cap. Each pulse lifts the same
+     // footprint, independent of which face the cursor now intersects.
+     const fill=column?encode(Math.min(r-dist,b-y)):Math.min(old+24,encode(r-dist))
+     const d=add?Math.max(old,fill):Math.min(old,encode(dist-r))
+     change(i,d,add&&d>0&&d>old?material:materialAt(i))
     }
    }
  for(const edit of averages)change(...edit)
@@ -228,7 +283,7 @@ function sculpt(){
 }
 let timer
 function finish(){
- clearInterval(timer);button=null
+ clearInterval(timer);button=null;column=null
  if(stroke.size){
   undo.push(new Map(stroke));stroke.clear()
   if(undo.length>24)undo.shift()
@@ -239,7 +294,7 @@ $('undo').onclick=()=>{
  finish()
  const last=undo.pop()
  if(!last)return
- for(const [i,[d,m]] of last){density[i]=d;kind[i]=m;storeChange(i)}
+ for(const [i,[d,m]] of last){writeSample(i,d,m);storeChange(i)}
  dirty.forEach(key=>{if(loaded.has(key))rebuild(key)});dirty.clear();save();draw();wake()
 }
 function locate(e){
@@ -253,6 +308,9 @@ canvas.onpointerdown=e=>{
  if(!document.pointerLockElement)canvas.setPointerCapture(e.pointerId)
  if(e.button!==0&&e.button!==2)return
  finish();locate(e);target();button=e.button
+ if(button===2&&vertical&&!keys.has('q')&&brush.visible){
+  column={tip:brush.position.clone(),bottom:brush.position.y*4}
+ }
  sculpt();timer=setTimeout(()=>{sculpt();timer=setInterval(sculpt,210)},420)
 }
 canvas.onpointermove=e=>{
@@ -286,10 +344,11 @@ $('new').onclick=()=>{
 // take effect immediately, independent of the render distance.
 function solid(x,y,z){
  x*=4;y*=4;z*=4
- if(x<0||y<0||z<0||x>=N-1||y>=H-1||z>=N-1)return false
+ if(y<=floorY)return true
+ if(x<0||z<0||x>=N-1||y>=H-1||z>=N-1)return false
  const i=index(Math.floor(x),Math.floor(y),Math.floor(z))
  const u=x%1,v=y%1,w=z%1
- const row=k=>density[k]*(1-u)+density[k+1]*u
+ const row=k=>valueAt(k)*(1-u)+valueAt(k+1)*u
  const plane=k=>row(k)*(1-v)+row(k+Y)*v
  return plane(i)*(1-w)+plane(i+Z)*w>0
 }
@@ -300,6 +359,7 @@ function blocked(x,y,z){
  }
  return false
 }
+let bodyY=0
 let flying=false,grounded=false,velocity=0,lastSpace=-Infinity,gravity=16
 let moving=false,previousTime
 function mode(){
@@ -318,37 +378,57 @@ function jump(){
  }
  mode();wake()
 }
+// Keep collision height independent of eye smoothing. Resolve the smallest
+// step that clears a slope instead of always adding a full step.
+function groundBetween(x,z,low,high){
+ for(let i=0;i<7;i++){
+  const mid=(low+high)*.5
+  if(blocked(x,mid,z))low=mid
+  else high=mid
+ }
+ return high
+}
 function physics(dt){
  const p=camera.position
  const dir=new T.Vector3(keys.has('d')-keys.has('a'),flying?keys.has(' ')-keys.has('shift'):0,keys.has('s')-keys.has('w'))
  dir.normalize().applyAxisAngle(new T.Vector3(0,1,0),yaw)
  dir.multiplyScalar(dt*(flying?8:4.5))
+ const before=bodyY
  for(const axis of ['x','z']){
   if(!dir[axis])continue
   const old=p[axis]
-  p[axis]=clamp(old+dir[axis],.5,N/4-.5)
-  if(blocked(p.x,p.y,p.z)){
-   if(grounded&&!blocked(p.x,p.y+.3,p.z))p.y+=.3
+  p[axis]=clamp(old+dir[axis],.5,(N-1)/4-.5)
+  if(blocked(p.x,bodyY,p.z)){
+   if(grounded&&!blocked(p.x,bodyY+.32,p.z))
+    bodyY=groundBetween(p.x,p.z,bodyY,bodyY+.32)
    else p[axis]=old
   }
  }
  velocity=flying?0:Math.max(-13,velocity-gravity*dt)
  const dy=flying?dir.y:velocity*dt
- if(blocked(p.x,p.y+dy,p.z)){
-  grounded=!flying&&dy<0
+ const follow=grounded&&!flying&&velocity<=0
+ const below=bodyY+(follow?-.28:dy)
+ if((follow||dy<0)&&blocked(p.x,below,p.z)){
+  bodyY=groundBetween(p.x,p.z,below,bodyY)
+  grounded=!flying
+  velocity=0
+ }else if(dy>0&&blocked(p.x,bodyY+dy,p.z)){
   velocity=0
  }else{
-  p.y=Math.min(27,p.y+dy)
+  bodyY=Math.min(27,bodyY+dy)
   grounded=false
  }
- if(p.y<1)home()
+ if(!grounded)p.y+=bodyY-before
+ p.y+=(bodyY-p.y)*(1-Math.exp(-dt*14))
+ if(Math.abs(p.y-bodyY)<.002)p.y=bodyY
+ if(bodyY<floorY/4)home()
 }
 function move(now){
  let dt=Math.min(.1,(now-previousTime)/1000)
  previousTime=now
  while(dt>0){physics(Math.min(.008,dt));dt-=.008}
  mode();draw()
- if((!grounded&&!flying)||['w','a','s','d',' ','shift'].some(k=>keys.has(k)))requestAnimationFrame(move)
+ if(camera.position.y!==bodyY||(!grounded&&!flying)||['w','a','s','d',' ','shift'].some(k=>keys.has(k)))requestAnimationFrame(move)
  else moving=false
 }
 $('gravity').onclick=()=>{
@@ -364,6 +444,7 @@ onkeydown=e=>{
  wake()
  if(k==='f')$('look').click()
  if(k==='h')home()
+ if(k==='b')$('axis').click()
  if(k==='r')$('shape').click()
  if(k==='z')$('undo').click()
  if(/^[1-8]$/.test(k))$(names[+k-1]).click()
