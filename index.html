@@ -32,17 +32,33 @@ nav{padding:3px}i{width:23px}
 aside{top:24%;font-size:13px}aside button{font-size:13px}
 @media(max-width:720px){#instructions{font-size:10px;top:14%}aside{top:29%}}
 #cross{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);color:white;text-shadow:0 0 3px #123;font-size:24px;pointer-events:none}
+
+footer{font-size:12px;gap:3px;bottom:3%}
+footer button{padding:7px;min-width:48px}
+footer svg{display:block;margin:auto;width:36px;height:30px}
+footer small{display:block;opacity:.8}
+#status{bottom:calc(3% + 94px)}
+#options{position:absolute;left:2%;top:24%;display:grid;gap:4px}
+#options button{background:#fff9e6;border:2px solid;border-radius:12px;font-size:12px}
+@media(max-width:820px){footer{flex-wrap:wrap;width:min(96%,440px);justify-content:center}footer button{min-width:42px;padding:4px}#status{bottom:calc(3% + 152px);font-size:11px}#options{top:23%}}
 </style>
 <canvas></canvas><div id="cross" hidden>+</div>
 <header><h1>Vector <span>Vale</span></h1><nav><button id="seed" title="Generate new terrain"></button><a href="challenges.html">2D quests</a><button id="help">?</button></nav></header>
 <div id="instructions"></div>
 <aside><button id="lock">Mouse look</button><button id="mode">Overview</button><button id="home">Home</button></aside>
 <div id="status" aria-live="polite"></div>
-<footer><button id="connect">Connect</button><button id="paint">Paint</button><button id="erase">Erase</button><button id="undo">Undo</button><button id="clear">Clear</button></footer>
-<dialog><h2>Build from any angle</h2>
-<p>Move with WASD and fly up or down with Space and Shift. Drag to look, or press F for mouse look and Esc to release. R returns home. V toggles overview.</p>
-<p>Click a surface to start. Aim at another surface or corner. Scroll to lift or lower the orange point before clicking. Return to your first point to fill a flat loop. Right-click or Enter finishes a frame.</p>
-<p>Press 1–4 to paint any panel, X to erase a panel and C to connect. Backspace undoes. Clear removes your structures. New land replaces the scenery and its edits. Changes save in this browser.</p>
+<div id="options"><button id="rotate">R · Rotate</button><button id="size" title="G toggles size">Full</button><button id="clear">Clear</button></div>
+<footer>
+<button id="Block"><svg viewBox="0 0 40 34"><path fill="#cf8849" d="M4 9L20 2 36 9V25L20 32 4 25Z"/><path fill="#ffd28b" d="M4 9L20 2 36 9 20 16Z"/><path fill="#905534" d="M20 16L36 9V25L20 32Z"/></svg>1 Block</button>
+<button id="Slab"><svg viewBox="0 0 40 34"><path fill="#cf8849" d="M4 17L20 10 36 17V25L20 32 4 25Z"/><path fill="#ffd28b" d="M4 17L20 10 36 17 20 24Z"/><path fill="#905534" d="M20 24L36 17V25L20 32Z"/></svg>2 Slab</button>
+<button id="Ramp"><svg viewBox="0 0 40 34"><path fill="#905534" d="M4 25L20 2 36 9V25L20 32Z"/><path fill="#ffd28b" d="M4 25L20 2 36 9 20 32Z"/></svg>3 Ramp</button>
+<button id="Wall"><svg viewBox="0 0 40 34"><path fill="#cf8849" d="M9 5L14 2 32 10V31L27 33 9 26Z"/><path fill="#905534" d="M27 12L32 10V31L27 33Z"/></svg>4 Wall</button>
+<button id="connect">5 Vector</button><button id="paint">6 Paint</button><button id="erase">Erase</button><button id="undo">Undo</button></footer>
+<dialog><h2>Build your island</h2>
+<p>Move with WASD. Space flies up, Shift flies down. Drag to look or press F for mouse look. Esc releases the mouse. V toggles overview and H returns home.</p>
+<p>Choose a shape with 1–4 or the wheel. Right-click to place the preview, left-click to remove. On touchscreens, tap to place. R rotates and G switches between full and half size. Q cycles materials. Use 6 to paint individual faces.</p>
+<p>For custom shapes press 5. Click corners, scroll to adjust height and click the first point again to fill a flat loop. Right-click finishes an open frame.</p>
+<p>X erases a panel. Backspace undoes. Clear removes structures. New land replaces the scenery and its edits. Saves locally.</p>
 <button class="on" onclick="this.parentElement.close()">Start building</button></dialog>
 <script src="vendor/three.min.js"></script>
 <script src="world.js"></script>
