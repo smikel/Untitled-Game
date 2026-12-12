@@ -71,6 +71,7 @@ function startWildlife(){
   spawn(a,i<3);animals.push(a)
  }
  let last=performance.now()
+ nextCall=last+2500
  function tick(){
   const now=performance.now(),dt=Math.min(.16,(now-last)/1000)
   last=now
@@ -104,7 +105,49 @@ function startWildlife(){
    a.feet.forEach((foot,i)=>foot.rotation.x=a.walk?.55*Math.sin(a.phase+i*Math.PI):0)
    visible=true
   }
+  updateCall(now)
   if(visible&&!moving&&!falling&&button===null)renderer.render(scene,camera)
  }
  setInterval(tick,80)
+}
+
+// One bubble at a time. Project the animal's head into the HUD and
+// sample the field along the sightline to avoid calls through walls.
+const calls=[['sniff sniff','squeak!'],['growl..','yip!'],['tweet','chirp!']]
+let caller=null,nextCall=Infinity,expires=0
+function callPosition(a){
+ if(!a.model.visible)return null
+ const head=a.head.getWorldPosition(new THREE.Vector3())
+ const distance=head.distanceTo(camera.position)
+ if(distance>10)return null
+ const point=head.clone()
+ point.y+=[.5,.54,.26][a.species]
+ point.project(camera)
+ if(Math.abs(point.x)>.89||Math.abs(point.y)>.65||Math.abs(point.z)>1)return null
+ const p=new THREE.Vector3()
+ for(let t=.15;t<distance;t+=.18){
+  p.lerpVectors(camera.position,head,t/distance)
+  if(solid(p.x,p.y,p.z))return null
+ }
+ return point
+}
+function updateCall(now){
+ const bubble=$('call')
+ if(!caller&&now>=nextCall){
+  const nearby=animals.filter(callPosition)
+  caller=nearby[Math.floor(Math.random()*nearby.length)]
+  nextCall=now+1000
+  if(caller){
+   const options=calls[caller.species]
+   bubble.textContent=options[Math.floor(Math.random()*options.length)]
+   expires=now+2400
+   nextCall=now+7500+Math.random()*8500
+  }
+ }
+ if(!caller)return
+ const point=now<expires&&callPosition(caller)
+ if(!point){bubble.hidden=true;caller=null;return}
+ bubble.style.left=(point.x+1)*50+'%'
+ bubble.style.top=(1-point.y)*50+'%'
+ bubble.hidden=false
 }

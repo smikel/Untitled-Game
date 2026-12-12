@@ -292,6 +292,7 @@ function draw(){
  ocean.children.forEach(cull)
  $('aim').style.display=document.pointerLockElement?'block':'none'
  $('undo').disabled=!undo.length
+ if(caller)updateCall(performance.now())
  renderer.render(scene,camera)
 }
 function home(){
