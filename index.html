@@ -28,17 +28,21 @@ body{font-size:12px}button,a{padding:7px 5px}footer{width:96%;justify-content:ce
 aside{right:1%;top:22%;transform:none;padding:3px}#status{bottom:calc(2% + 120px);white-space:normal;width:max-content;max-width:96%}
 nav{padding:3px}i{width:23px}
 }
+#instructions{position:absolute;top:12%;left:50%;transform:translateX(-50%);background:#153e42dd;color:white;padding:7px 14px;border-radius:18px;pointer-events:none;white-space:nowrap;font-size:13px}
+aside{top:24%;font-size:13px}aside button{font-size:13px}
+@media(max-width:720px){#instructions{font-size:10px;top:14%}aside{top:29%}}
+#cross{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);color:white;text-shadow:0 0 3px #123;font-size:24px;pointer-events:none}
 </style>
-<canvas></canvas>
+<canvas></canvas><div id="cross" hidden>+</div>
 <header><h1>Vector <span>Vale</span></h1><nav><button id="seed" title="Generate new terrain"></button><a href="challenges.html">2D quests</a><button id="help">?</button></nav></header>
-<aside><button id="up">+</button>Y <b id="height"></b><button id="down">−</button><button id="home" title="Reset camera">⌂</button></aside>
+<div id="instructions"></div>
+<aside><button id="lock">Mouse look</button><button id="mode">Overview</button><button id="home">Home</button></aside>
 <div id="status" aria-live="polite"></div>
-<footer><button id="connect">Connect</button><button id="paint">Paint</button><button id="undo">Undo</button><button id="clear">Clear</button></footer>
-<dialog><h2>Build in three dimensions</h2>
-<p>Drag to orbit. Scroll or pinch to zoom. Use + and − to move the grid up and down. Y is height. X and Z run along the ground.</p>
-<p>In Connect, tap dots to join them. Change height between taps for vertical or sloping beams. Return to the first dot to fill a flat shape. Tap the last dot or press Escape to finish an open frame.</p>
-<p>Choose a material, then use Paint to tap any filled panel. Clear removes all construction, including the example hut. Undo restores it.</p>
-<p>New land changes the surroundings and keeps your builds. This browser saves your world locally.</p>
+<footer><button id="connect">Connect</button><button id="paint">Paint</button><button id="erase">Erase</button><button id="undo">Undo</button><button id="clear">Clear</button></footer>
+<dialog><h2>Build from any angle</h2>
+<p>Move with WASD and fly up or down with Space and Shift. Drag to look, or press F for mouse look and Esc to release. R returns home. V toggles overview.</p>
+<p>Click a surface to start. Aim at another surface or corner. Scroll to lift or lower the orange point before clicking. Return to your first point to fill a flat loop. Right-click or Enter finishes a frame.</p>
+<p>Press 1–4 to paint any panel, X to erase a panel and C to connect. Backspace undoes. Clear removes your structures. New land replaces the scenery and its edits. Changes save in this browser.</p>
 <button class="on" onclick="this.parentElement.close()">Start building</button></dialog>
 <script src="vendor/three.min.js"></script>
 <script src="world.js"></script>
