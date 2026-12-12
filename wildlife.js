@@ -50,13 +50,19 @@ function startWildlife(){
  function spawn(a,near){
   const p=camera.position
   for(let i=0;i<35;i++){
-   const angle=near?yaw+(Math.random()-.5)*1.55:Math.random()*6.28
-   const r=near?3+Math.random()*4:7+Math.random()*8
+   const angle=near?yaw+(Math.random()-.5)*1.55:yaw+Math.PI+(Math.random()-.5)*2.3
+   const r=near?3+Math.random()*4:12+Math.random()*5
    const x=p.x-Math.sin(angle)*r,z=p.z-Math.cos(angle)*r
+   // Replacements must be behind the camera, including when looking down.
+   if(!near&&new THREE.Vector3(x-p.x,0,z-p.z).dot(camera.getWorldDirection(new THREE.Vector3()))>-.5)continue
    if(animals.some(b=>b!==a&&Math.hypot(b.model.position.x-x,b.model.position.z-z)<1.4))continue
    for(let h=16;h>=sea;h--){
     const y=ground(x,z,h)
     if(y===null||solid(x,y+1,z))continue
+    if(!near){
+     const delta=new THREE.Vector3(x,y+.45,z).sub(p)
+     if(delta.dot(camera.getWorldDirection(new THREE.Vector3()))> -1)continue
+    }
     a.model.position.set(x,y,z);a.base=y;a.model.visible=true
     a.heading=Math.atan2(p.x-x,p.z-z)
     a.model.rotation.y=a.heading
@@ -78,10 +84,15 @@ function startWildlife(){
   if(document.hidden||dialog.open||camera.position.y<sea-1)return
   let visible=false
   for(const a of animals){
+   if(a.returnAfter>now)continue
    const p=a.model.position
    const dx=p.x-camera.position.x,dz=p.z-camera.position.z
    const range=Math.hypot(dx,dz)
-   if(range>19||!a.model.visible){spawn(a,false);continue}
+   if(!a.model.visible||range>Math.max(22,scene.fog.far+1)){
+    spawn(a,false)
+    if(!a.model.visible)a.returnAfter=now+1000
+    continue
+   }
    a.time-=dt
    if(range<2.1){
     a.heading=Math.atan2(dx,dz);a.time=1;a.walk=true
@@ -152,4 +163,28 @@ function updateCall(now){
  bubble.style.left=(point.x+1)*50+'%'
  bubble.style.top=(1-point.y)*50+'%'
  bubble.hidden=false
+}
+
+function eatNearby(){
+ if(stamina>=100){status('Stamina full');return}
+ let chosen=null,best=Infinity
+ const forward=camera.getWorldDirection(new THREE.Vector3())
+ for(const a of animals){
+  if(!a.model.visible)continue
+  const delta=a.head.getWorldPosition(new THREE.Vector3()).sub(camera.position)
+  const distance=delta.length()
+  if(distance>3.5||distance>=best||delta.normalize().dot(forward)<.83)continue
+  const probe=new THREE.Vector3()
+  let clear=true
+  for(let t=.1;t<distance;t+=.1){
+   probe.copy(camera.position).addScaledVector(delta,t)
+   if(solid(probe.x,probe.y,probe.z)){clear=false;break}
+  }
+  if(clear){chosen=a;best=distance}
+ }
+ if(!chosen){status('Face a closer animal');return}
+ chosen.model.visible=false
+ chosen.returnAfter=performance.now()+20000
+ stamina=Math.min(100,stamina+35);exhausted=false
+ meters();status('Stamina restored');draw()
 }

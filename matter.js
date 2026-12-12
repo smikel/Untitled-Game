@@ -136,6 +136,29 @@ function stream(){
 let revision=0
 const uncommitted=new Set()
 const journalKey="vale-v2-uncommitted"
+// 64 samples per cubic metre. Partial surface samples count proportionally.
+const volumeUnit=64*36
+let reserve=50*volumeUnit,strokeBalance=null
+let stamina=100,recoverAfter=0,exhausted=false
+function meters(){
+ const volume=reserve/volumeUnit
+ $('mass').max=Math.max(100,Math.ceil(volume/100)*100)
+ $('mass').value=volume
+ $('amount').textContent=volume.toFixed(2)+' m³'
+ $('energy').value=stamina
+ $('points').textContent=Math.ceil(stamina)+'%'
+}
+function spend(cost){
+ stamina=Math.max(0,stamina-cost)
+ recoverAfter=performance.now()+1500
+ if(!stamina)exhausted=true
+}
+setInterval(()=>{
+ if(!ready||document.hidden||dialog.open)return
+ if(performance.now()>recoverAfter)stamina=Math.min(100,stamina+.5)
+ if(stamina>=15)exhausted=false
+ meters()
+},100)
 let db,seed,initial,original,ready=false
 const changed=new Map(),pending=new Set(),undo=[],stroke=new Map()
 function status(text){$('saved').textContent='Island '+seed+' · '+text}
@@ -164,13 +187,14 @@ function save(){
  try{
   for(const key of pending)uncommitted.add(key)
   if(uncommitted.size){
-   localStorage.setItem(journalKey,JSON.stringify({seed,edits:[...uncommitted].map(key=>[key,[...(changed.get(key)||[])]])}))
+   localStorage.setItem(journalKey,JSON.stringify({seed,reserve,edits:[...uncommitted].map(key=>[key,[...(changed.get(key)||[])]])}))
   }
  }catch{}
  const tx=db.transaction('world','readwrite'),store=tx.objectStore('world')
  const batch=[...pending]
  pending.clear()
  store.put(seed,'seed')
+ store.put(reserve,'reserve')
  for(const key of batch){
   const edits=changed.get(key)
   if(edits.size)store.put(Uint32Array.from(edits.values()),key)
@@ -199,7 +223,7 @@ async function start(){
    const req=tx.objectStore('world').openCursor()
    req.onsuccess=()=>{
     const c=req.result
-    if(c){if(c.key==='seed')seed=c.value;else records.push([c.key.split(',').map(Number),c.value]);c.continue()}
+    if(c){if(c.key==='seed')seed=c.value;else if(c.key==='reserve')reserve=c.value;else records.push([c.key.split(',').map(Number),c.value]);c.continue()}
    }
    tx.oncomplete=resolve;tx.onabort=reject
   })
@@ -214,6 +238,7 @@ async function start(){
  try{
   const recovery=JSON.parse(localStorage.getItem(journalKey))
   if(recovery?.seed===seed){
+   reserve=recovery.reserve??reserve
    for(const [key,entries] of recovery.edits){
     for(const i of changed.get(key)?.keys()||[]){
      writeSample(i,...baseSample(i))
@@ -229,7 +254,7 @@ async function start(){
  }catch{}
  dirty.clear()
 
- ready=true;save();home();startWildlife()
+ ready=true;meters();save();home(true)
 }
 const names=['Grass','Earth','Stone','Sand','Pine','Wood','Gold','Lilac']
 const shapes=['Sphere','Cube','Cylinder']
@@ -295,13 +320,16 @@ function draw(){
  if(caller)updateCall(performance.now())
  renderer.render(scene,camera)
 }
-function home(){
+function home(firstFrame=false){
+ ducked=false;duckUntil=0
  camera.position.set(64,15,70)
  while(camera.position.y<H/4+2&&blocked(64,camera.position.y,70))camera.position.y+=.25
  while(camera.position.y>floorY/4+eye&&!blocked(64,camera.position.y-.025,70))camera.position.y-=.025
  bodyY=camera.position.y;flying=false;velocity=0;grounded=true;lastSpace=-Infinity;mode();wake()
  yaw=.08;pitch=-.32
- camera.rotation.set(pitch,yaw,0,'YXZ');cursor.set(0,0);draw()
+ camera.rotation.set(pitch,yaw,0,'YXZ');cursor.set(0,0)
+ if(firstFrame===true)startWildlife()
+ draw()
 }
 function change(i,d,m){
  if(d===valueAt(i)&&m===materialAt(i))return
@@ -318,7 +346,8 @@ function sculpt(){
   brush.position.copy(column.tip)
  }
  const [a,b,c]=brush.position.clone().multiplyScalar(4).toArray(),r=radius*4
- const smooth=keys.has('q'),averages=[]
+ const smooth=keys.has('q'),editsToApply=[]
+ let cost=0
  for(let z=Math.max(low+2,Math.floor(c-r-1));z<=Math.min(high-3,c+r+1);z++)
   for(let y=Math.max(floorY+2,Math.floor(b-r-2));y<=Math.min(H-3,b+r+1);y++)
    for(let x=Math.max(low+2,Math.floor(a-r-1));x<=Math.min(high-3,a+r+1);x++){
@@ -328,7 +357,7 @@ function sculpt(){
     if(smooth){
      if(dist>r)continue
      const mean=offset.reduce((sum,k)=>sum+valueAt(i+k)+valueAt(i-k),0)/6
-     averages.push([i,Math.round(mean),materialAt(i)])
+     editsToApply.push([i,Math.round(mean),materialAt(i)])
     }else{
      const add=button===2
      // Keep the brush edge out of the view, even with the largest radius.
@@ -339,10 +368,24 @@ function sculpt(){
      // footprint, independent of which face the cursor now intersects.
      const fill=column?encode(Math.min(r-dist,b-y)):Math.min(old+encode(addStep*4),encode(r-dist))
      const d=add?Math.max(old,fill):Math.min(old,encode(dist-r))
-     change(i,d,add&&d>0&&d>old?material:materialAt(i))
+     if(d!==old){
+      cost+=clamp(d,-18,18)-clamp(old,-18,18)
+      editsToApply.push([i,d,add&&d>0?material:materialAt(i)])
+     }
     }
    }
- for(const edit of averages)change(...edit)
+ // Apply a whole pulse or none, so an empty meter never leaves half a shape.
+ if(cost>reserve){
+  clearInterval(timer)
+  status('Dig to refill matter')
+  return
+ }
+ if(editsToApply.length){
+  strokeBalance??=reserve
+  reserve-=cost
+  meters()
+ }
+ for(const edit of editsToApply)change(...edit)
  if(dirty.size){
   dirty.forEach(key=>{if(loaded.has(key))rebuild(key)});dirty.clear();status('Sculpting…');draw();wake()
  }
@@ -352,10 +395,12 @@ function finish(){
  clearInterval(timer);button=null;column=null
  if(falling)return advanceFall(true)
  if(stroke.size)settle()
+ else strokeBalance=null
 }
 function commitStroke(){
  if(stroke.size){
-  undo.push(new Map(stroke));stroke.clear()
+  undo.push({samples:new Map(stroke),balance:strokeBalance??reserve})
+  strokeBalance=null;stroke.clear()
   if(undo.length>24)undo.shift()
   save();draw()
  }
@@ -364,7 +409,8 @@ $('undo').onclick=()=>{
  finish();advanceFall(true)
  const last=undo.pop()
  if(!last)return
- for(const [i,[d,m]] of last){writeSample(i,d,m);storeChange(i)}
+ reserve=last.balance;meters()
+ for(const [i,[d,m]] of last.samples){writeSample(i,d,m);storeChange(i)}
  dirty.forEach(key=>{if(loaded.has(key))rebuild(key)});dirty.clear();save();draw();wake()
 }
 function locate(e){
@@ -429,12 +475,14 @@ function solid(x,y,z){
 }
 const eye=1.55
 // Rounded feet and head let the player slip past tapering rock and foliage.
-const footprint=[[.12,0],[-.12,0],[0,.12],[0,-.12]]
-function blocked(x,y,z){
+let ducked=false,duckUntil=0
+const footprint=[[.11,0],[-.11,0],[0,.11],[0,-.11]]
+const viewHeight=()=>bodyY-(ducked?.58:0)
+function blocked(x,y,z,compact=ducked){
  for(let n=0;n<=8;n++){
-  const h=y-eye+n*.21
+  const h=y-eye+n*(compact?.135:.21)
   if(solid(x,h,z))return true
-  const taper=n===0||n===8?.5:1
+  const taper=(n===0||n===8?.5:1)*(compact&&n>0?.78:1)
   for(const [dx,dz] of footprint){
    if(solid(x+dx*taper,h,z+dz*taper))return true
   }
@@ -447,7 +495,7 @@ function guideThrough(p,dir,dt){
  const length=Math.hypot(dir.x,dir.z)
  if(!length)return
  const x=dir.x/length,z=dir.z/length
- for(let n=1;n<=5;n++)for(const side of [1,-1]){
+ for(let n=1;n<=7;n++)for(const side of [1,-1]){
   const reach=n*.04*side
   const tx=p.x-z*reach,tz=p.z+x*reach
   if(blocked(tx,bodyY,tz)||blocked(tx+x*.12,bodyY,tz+z*.12))continue
@@ -462,7 +510,7 @@ let bodyY=0
 let flying=false,grounded=false,velocity=0,lastSpace=-Infinity,gravity=16
 let moving=false,previousTime
 function mode(){
- $('flight').textContent=flying?'Flying · Shift ↓':grounded?'Walking · Space jumps':'Airborne'
+ $('flight').textContent=flying?'Flying · Shift ↓':ducked?'Ducking':grounded?'Walking · Space jumps':'Airborne'
 }
 function wake(){
  if(!moving&&ready){moving=true;previousTime=performance.now();requestAnimationFrame(move)}
@@ -473,7 +521,7 @@ function jump(){
   flying=!flying;grounded=false;velocity=0;lastSpace=-Infinity
  }else{
   lastSpace=now
-  if(grounded&&!flying){velocity=6.5;grounded=false}
+  if(grounded&&!flying&&stamina>=12){velocity=6.5;grounded=false;spend(12)}
  }
  mode();wake()
 }
@@ -492,8 +540,8 @@ function stepUp(x,z,fromX,fromZ){
  // Probe beyond the interpolated lip so a tall wall cannot be climbed
  // as a sequence of tiny steps across a single grid cell.
  const dx=Math.sign(x-fromX)*.24,dz=Math.sign(z-fromZ)*.24
- if(solid(x+dx*1.75,bodyY-eye+.82,z+dz*1.75))return false
- for(let n=1;n<=8;n++){
+ if(solid(x+dx*1.75,bodyY-eye+1.06,z+dz*1.75))return false
+ for(let n=1;n<=10;n++){
   const y=bodyY+n*.1
   if(blocked(fromX,y,fromZ))break
   if(!blocked(x,y,z)){
@@ -507,18 +555,31 @@ function physics(dt){
  const p=camera.position
  const dir=new T.Vector3(keys.has('d')-keys.has('a'),flying?keys.has(' ')-keys.has('shift'):0,keys.has('s')-keys.has('w'))
  dir.normalize().applyAxisAngle(new T.Vector3(0,1,0),yaw)
- dir.multiplyScalar(dt*(flying?(keys.has('e')?22:9):4.5))
+ const sprint=!flying&&keys.has('shift')&&!exhausted&&!ducked
+ dir.multiplyScalar(dt*(flying?(keys.has('e')?22:9):ducked?2.8:sprint?7:4.5))
+ duckUntil=Math.max(0,duckUntil-dt)
+ if(keys.has('c'))ducked=true
+ else if(ducked&&!duckUntil&&!blocked(p.x,bodyY,p.z,false))ducked=false
  const before=bodyY,startX=p.x,startZ=p.z
  for(const axis of ['x','z']){
   if(!dir[axis])continue
   const old=p[axis]
   p[axis]=clamp(old+dir[axis],low/4+.5,(high-1)/4-.5)
   if(blocked(p.x,bodyY,p.z)){
-   const climbed=grounded&&stepUp(p.x,p.z,axis==='x'?old:p.x,axis==='z'?old:p.z)
-   if(!climbed)p[axis]=old
+   const fromX=axis==='x'?old:p.x,fromZ=axis==='z'?old:p.z
+   if(!ducked&&!blocked(p.x,bodyY,p.z,true)){
+    ducked=true;duckUntil=.35
+   }else if(!grounded||!stepUp(p.x,p.z,fromX,fromZ)){
+    // A raised threshold under an overhang can require both motions.
+    const standing=!ducked
+    if(standing&&grounded)ducked=true
+    if(standing&&grounded&&stepUp(p.x,p.z,fromX,fromZ))duckUntil=.35
+    else {ducked=!standing;p[axis]=old}
+   }
   }
  }
  if(p.x===startX&&p.z===startZ)guideThrough(p,dir,dt)
+ if(sprint&&grounded&&Math.hypot(p.x-startX,p.z-startZ)>.0001)spend(16*dt)
  velocity=flying?0:Math.max(-13,velocity-gravity*dt)
  const dy=flying?dir.y:velocity*dt
  const follow=grounded&&!flying&&velocity<=0
@@ -534,16 +595,16 @@ function physics(dt){
   grounded=false
  }
  if(!grounded)p.y+=bodyY-before
- p.y+=(bodyY-p.y)*(1-Math.exp(-dt*14))
- if(Math.abs(p.y-bodyY)<.002)p.y=bodyY
+ p.y+=(viewHeight()-p.y)*(1-Math.exp(-dt*14))
+ if(Math.abs(p.y-viewHeight())<.002)p.y=viewHeight()
  if(bodyY<floorY/4)home()
 }
 function move(now){
  let dt=Math.min(.1,(now-previousTime)/1000)
  previousTime=now
  while(dt>0){physics(Math.min(.008,dt));dt-=.008}
- mode();draw()
- if(camera.position.y!==bodyY||(!grounded&&!flying)||['w','a','s','d',' ','shift'].some(k=>keys.has(k)))requestAnimationFrame(move)
+ mode();meters();draw()
+ if(camera.position.y!==viewHeight()||duckUntil>0||(!grounded&&!flying)||['w','a','s','d',' ','shift'].some(k=>keys.has(k)))requestAnimationFrame(move)
  else moving=false
 }
 $('gravity').onclick=()=>{
@@ -557,6 +618,7 @@ onkeydown=e=>{
  keys.add(k)
  if(k===' ')jump()
  wake()
+ if(k==='g')eatNearby()
  if(k==='f')$('look').click()
  if(k==='h')home()
  if(k==='b')$('axis').click()
@@ -565,7 +627,7 @@ onkeydown=e=>{
  if(/^[1-8]$/.test(k))$(names[+k-1]).click()
  if(k==='alt')draw()
 }
-onkeyup=e=>{keys.delete(e.key.toLowerCase());draw()}
+onkeyup=e=>{keys.delete(e.key.toLowerCase());if(e.key.toLowerCase()==='c')wake();draw()}
 onblur=()=>{keys.clear();finish()}
 onpagehide=()=>{finish();advanceFall(true)}
 onresize=()=>{

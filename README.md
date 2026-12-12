@@ -10,6 +10,8 @@ From the repository root, run `python3 -m http.server 3000 --bind 127.0.0.1` and
 
 | Control | Action |
 | --- | --- |
+| Shift on foot, C | Sprint, duck |
+| G | Eat a nearby animal in front of you to restore stamina |
 | WASD, F, Esc | Move, enable mouse look, release mouse |
 | Space | Jump or double-tap to toggle flight |
 | Space, Shift, E | Rise, descend, fly faster |
@@ -18,6 +20,8 @@ From the repository root, run `python3 -m http.server 3000 --bind 127.0.0.1` and
 | Wheel, R, 1–8 | Adjust radius, change shape, choose material |
 | Q while brushing, Alt | Smooth, snap to grid |
 | Z, H | Undo a stroke, return home |
+
+Digging replenishes matter and building consumes it. Undo restores the corresponding balance. Sprinting and jumping cost stamina, which recovers gradually when you rest.
 
 ## License
 

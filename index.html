@@ -28,15 +28,25 @@ dialog::backdrop{background:#1238}
 #saved{display:block;text-shadow:0 1px 3px #123;color:white}
 @media(max-width:900px){button,a{padding:6px 4px}footer{max-width:98%;flex-wrap:wrap;justify-content:center;width:400px}#hint{bottom:calc(4% + 150px);font-size:10px}nav{font-size:11px}#saved{font-size:10px}}
 #flight{background:#123c;padding:8px 12px;border-radius:14px} @media(max-width:840px){header{flex-wrap:wrap}nav{margin-top:4px}}
+#resources{position:absolute;top:108px;left:3%;background:#102f36df;border:1px solid #ffffff45;border-radius:14px;padding:10px 13px;width:182px;pointer-events:none;font-size:12px}
+#resources output{float:right;color:#fff6ce}
+progress{display:block;width:100%;height:9px;margin:5px 0 9px;accent-color:#ffba55}
+#energy{accent-color:#80ecbc;margin-bottom:0}
+@media(max-width:760px){#resources{top:130px;width:152px;font-size:11px;padding:7px}}
 </style>
 <canvas></canvas><div id="call" hidden></div>
 <header><div><h1>Matter <span>Meadows</span></h1><small id="saved">Generating island…</small></div><div id="flight"></div><nav><button id="gravity">Gravity · Normal</button><button id="look">F · Mouse look</button><button id="home">Home</button><button id="help">?</button></nav></header>
+<div id="resources">
+<label for="mass">Matter</label><output id="amount"></output><progress id="mass" max="100" value="50"></progress>
+<label for="energy">Stamina</label><output id="points"></output><progress id="energy" max="100" value="100"></progress>
+</div>
 <div id="aim" hidden>+</div>
 <div id="hint">Left digs · Hold right to grow straight up · B switches mode</div>
 <footer><button id="axis">↑ Vertical</button><button id="shape">Sphere</button><button id="radius">1 m</button><button id="undo">Undo</button></footer>
 <dialog><h2>Sculpt the island</h2>
-<p>Press F to look around with the mouse, Esc to release. Without mouse look, hold L and move the mouse. Fly with WASD, Space to jump. Double-tap Space to toggle flight. Fly up with Space and down with Shift. Hold E for fast flight. H brings you home.</p>
+<p>Press F to look around with the mouse, Esc to release. Without mouse look, hold L and move the mouse. Move with WASD. Shift sprints, C ducks and Space jumps. Double-tap Space to toggle flight. Fly up with Space and down with Shift. Hold E for fast flight. H brings you home.</p>
 <p>Hold left to dig. Hold right to grow straight up from your first click. Press B for surface building. Hold Q while brushing to smooth. Scroll for radius, R for shape and 1–8 for material. Alt snaps to half metres. Z undoes a stroke.</p>
+<p>Dig to refill matter. Building spends it. Stamina recovers slowly after sprinting or jumping. Face a nearby animal and press G to eat it for 35 stamina.</p>
 <p>Disconnected pieces fall when you release the brush. Z restores the whole stroke, including any collapse. Changes save in this browser.</p>
 <button class="active" onclick="this.parentElement.close()">Explore</button>
 <button id="new">New island</button></dialog>
