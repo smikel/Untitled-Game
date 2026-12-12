@@ -1,0 +1,41 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Vector Vale · Matter</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;color:#f9f8de;background:#84d1df;font:700 14px system-ui;overflow:hidden}
+canvas{display:block;touch-action:none;cursor:crosshair}
+header,footer,#hint,#aim{position:absolute;display:flex;align-items:center;gap:6px}
+header{top:3%;left:3%;right:3%;justify-content:space-between;pointer-events:none}
+h1{font-size:clamp(20px,3vw,36px);letter-spacing:-1.5px;margin:0;color:#153e44;font-weight:1000}
+h1 span{color:#fff8dc;text-shadow:0 3px #397583}
+nav,footer,#hint,dialog{background:#102f36eb;padding:6px;border-radius:17px;box-shadow:0 3px 0 #09252c;color:inherit;border:1px solid #ffffff47;pointer-events:auto}
+button,a{cursor:pointer;color:inherit;font:inherit;padding:10px;border:0;background:transparent;text-decoration:none;border-radius:10px}
+button:hover,a:hover{background:#ffffff25}
+button.active{background:#fff2c9;color:#113c41}
+button:disabled{opacity:.5}
+footer,#hint,#aim{left:50%;transform:translateX(-50%);white-space:nowrap}
+footer{bottom:4%;font-size:12px}
+#hint{bottom:calc(4% + 94px);padding:7px 15px;font-size:13px;pointer-events:none}
+#aim{top:50%;transform:translate(-50%,-50%);font-size:25px;text-shadow:0 1px 3px black;pointer-events:none}
+i{display:block;background:var(--color);width:30px;height:22px;margin:0 auto 4px;box-shadow:inset 0 -6px #0002;border-radius:6px}
+dialog{max-width:min(90%,430px);padding:24px;line-height:1.6}
+dialog::backdrop{background:#1238}
+#saved{display:block;text-shadow:0 1px 3px #123;color:white}
+@media(max-width:740px){button,a{padding:6px 4px}footer{max-width:98%;flex-wrap:wrap;justify-content:center;width:400px}#hint{bottom:calc(4% + 150px);font-size:10px}nav{font-size:11px}#saved{font-size:10px}}
+</style>
+<canvas></canvas>
+<header><div><h1>Vector <span>Vale</span></h1><small id="saved">Generating island…</small></div><nav><button id="look">F · Mouse look</button><button id="home">Home</button><a href="../builder.html">Builder</a><button id="help">?</button></nav></header>
+<div id="aim" hidden>+</div>
+<div id="hint">Left digs · Right adds · Wheel sizes · WASD flies</div>
+<footer><button id="shape">Sphere</button><button id="radius">1 m</button><button id="undo">Undo</button></footer>
+<dialog><h2>Sculpt the island</h2>
+<p>Press F to look around with the mouse, Esc to release. Without mouse look, hold L and move the mouse. Fly with WASD, Space to rise and E to descend. H brings you home.</p>
+<p>Hold left to dig or right to add. Hold Shift while brushing to smooth. Scroll for radius, R for shape and 1–8 for material. Alt snaps to half metres. Z undoes a stroke.</p>
+<p>Changes save in this browser. Builder opens the earlier vector sandbox with its own saves.</p>
+<button class="active" onclick="this.parentElement.close()">Explore</button>
+<button id="new">New island</button></dialog>
+<script src="../vendor/three.min.js"></script>
+<script src="field.js"></script>
+<script src="matter.js"></script>

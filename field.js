@@ -1,6 +1,6 @@
 // One byte of signed distance-like density and one material byte per sample.
 // Positive density is solid. Coordinates here are in quarter metres.
-const N=128,H=64,Y=N,Z=N*H,offset=[1,Y,Z],total=Z*N
+const N=512,H=64,Y=N,Z=N*H,offset=[1,Y,Z],total=Z*N
 const index=(x,y,z)=>x+y*Y+z*Z
 const density=new Int8Array(total),kind=new Uint8Array(total)
 const palette=['#8bc956','#b87042','#8995ad','#edaa58','#319879','#6e4234','#ffd65b','#b988e2']
@@ -11,16 +11,18 @@ function generate(seed){
  const random=()=>((state=Math.imul(state,1664525)+1013904223>>>0)/4294967296)
  const a=random()*6,b=random()*6
  function height(x,z){
-  const u=x-64,v=z-64,r=Math.hypot(u,v)
-  const hills=5*Math.sin(x*.077+a)*Math.cos(z*.09+b)+2*Math.cos(x*.17+z*.1+a)
-  return 23+clamp(r/40,0,1)*hills-Math.max(0,r-46)*.86
+  const u=x-256,v=z-256,r=Math.hypot(u,v)
+  const valley=6*Math.sin(x*.047+a)*Math.cos(z*.052+b)+3*Math.sin(x*.097+z*.057+a)
+  const ridge=16*Math.max(0,Math.sin(x*.031+b)+Math.cos(z*.034+a)-.8)
+  const river=Math.max(0,1-Math.abs(u-65-24*Math.sin(z*.043+b))/19)
+  return 23+clamp((r-24)/56,0,1)*(valley+ridge-18*river)-Math.max(0,r-212)*.86
  }
  for(let z=0;z<N;z++)for(let x=0;x<N;x++){
   const h=height(x,z)
   for(let y=0;y<H;y++){
    const i=index(x,y,z),d=h-y
    density[i]=encode(Math.min(d,x-1.5,z-1.5,N-2.5-x,N-2.5-z,y-1.5))
-   kind[i]=d>7?2:d>1.4?1:h<17?3:0
+   kind[i]=d>7||h>36?2:d>1.4?1:h<17?3:0
   }
  }
  function stamp(cx,cy,cz,r,m,sdf){
@@ -32,19 +34,40 @@ function generate(seed){
     }
  }
  // A natural arch, cut from the same field as the island.
- stamp(51,22,44,22,3,(x,y,z)=>4.6-Math.hypot(Math.hypot(x,Math.max(0,y))-13,z*.82)-Math.max(0,-y-5))
- for(let j=0;j<65;j++){
-  const angle=random()*6.28,r=28+random()*22
-  const x=Math.round(64+r*Math.cos(angle)),z=Math.round(64+r*Math.sin(angle))
+ function arch(x,z){
+  stamp(x,Math.floor(height(x,z)),z,22,3,(x,y,z)=>4.6-Math.hypot(Math.hypot(x,Math.max(0,y))-13,z*.82)-Math.max(0,-y-5))
+ }
+ arch(243,236)
+ for(let j=0;j<18;j++){
+  const x=70+Math.floor(random()*370),z=70+Math.floor(random()*370)
+  if(Math.hypot(x-256,z-265)>45)arch(x,z)
+ }
+ for(let j=0;j<1650;j++){
+  const x=4+Math.floor(random()*504),z=4+Math.floor(random()*504)
   const y=Math.floor(height(x,z))
-  if(y<17||Math.hypot(x-51,z-44)<20||x>49&&x<79&&z>65)continue
-  if(j%3===0){
-   const size=2+random()*4
-   stamp(x,y,z,7,2,(u,v,w)=>size-Math.hypot(u,v*1.3,w))
+  if(y<16||Math.hypot(x-243,z-236)<19||Math.hypot(x-256,z-275)<21)continue
+  if(j%4===0){
+   const size=2+random()*5
+   stamp(x,y,z,8,2,(u,v,w)=>size-Math.hypot(u,v*1.3,w))
+  }else if(j%7===0){
+   for(let k=-1;k<=1;k++)stamp(x+k*3,y,z+k,11,7,(u,v,w)=>Math.min(v+3,3-Math.hypot(u,v*.29,w)))
   }else{
-   const h=9+Math.floor(random()*10)
+   const h=8+Math.floor(random()*13)
    stamp(x,y+4,z,7,5,(u,v,w)=>Math.min(1.65-Math.hypot(u,w),6-Math.abs(v)))
-   stamp(x,y+5,z,h,j%5?4:6,(u,v,w)=>Math.min(v+.4,(h-v)*.42-Math.hypot(u,w)))
+   if(Math.sin(x*.055+a)>0){
+    stamp(x,y+5,z,h,4,(u,v,w)=>Math.min(v+.4,(h-v)*.42-Math.hypot(u,w)))
+   }else{
+    stamp(x,y+10,z,9,j%2?6:4,(u,v,w)=>h*.38-Math.hypot(u,v,w))
+   }
+  }
+ }
+ // Flower patches and boulders in the starting meadow.
+ for(let j=0;j<1900;j++){
+  const x=4+Math.floor(random()*504),z=4+Math.floor(random()*504)
+  if(height(x,z)<17||Math.hypot(x-256,z-275)<17)continue
+  for(let k=0;k<4;k++){
+   const tx=x+Math.floor(random()*8),tz=z+Math.floor(random()*8)
+   stamp(tx,Math.round(height(tx,tz)),tz,2,k===1?(j%2?6:7):4,(u,v,w)=>1.12-Math.hypot(u,v*1.2,w))
   }
  }
 }
