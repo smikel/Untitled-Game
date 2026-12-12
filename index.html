@@ -1,50 +1,44 @@
 <!doctype html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Vector Vale</title>
+<title>Vector Vale · 3D</title>
 <style>
 *{box-sizing:border-box}
-body{margin:0;background:#80ced6;color:#183d43;font: bold 16px system-ui;overflow:hidden}
+body{margin:0;background:linear-gradient(#abe3df,#53b4c5);font:700 14px system-ui;color:#173e42;overflow:hidden}
 canvas{display:block;touch-action:none;cursor:crosshair}
-header,nav,footer,section,.step{display:flex;align-items:center;gap:8px}
-header,footer,#tip{position:absolute;left:50%;transform:translateX(-50%)}
-header{top:3%;width:94%;justify-content:space-between}
-h1{font-size:clamp(20px,3vw,38px);letter-spacing:-1.6px;margin:0;font-weight:1000}
-h1 span{color:#fffce5;text-shadow:0 3px #327883}
-nav,footer,dialog{background:#fff8df;border:3px solid #193f44;border-radius:18px;padding:6px;box-shadow:0 5px #173940}
-button{font:inherit;color:inherit;border:none;background:transparent;border-radius:10px;cursor:pointer;padding:10px 14px}
-button:hover{background:#f6dfa9}
-button:disabled{opacity:.4;cursor:default}
-.active{background:#20535a!important;color:white}
-#tip{top:14%;text-align:center;width:100%;pointer-events:none}
-#task{font-size:clamp(18px,2vw,26px);letter-spacing:-.6px}
-#hint{font-size:14px;margin-top:4px}
-footer{bottom:4%;padding:12px;gap:16px;white-space:nowrap}
-.step{background:#efe6cb;border-radius:10px;font-size:19px;gap:4px}
-.step button{font-size:21px;padding:7px 12px}
-output{text-align:center;min-width:26px}
-#build{background:#ffad47;box-shadow:0 3px #bd642d;padding:12px 22px}
-#build:hover{background:#ffc56e}
-dialog{color:inherit;padding:24px;width:min(420px,90%);font-weight:500}
-dialog::backdrop{background:#112a3577}
-@media(max-width:740px){
-header{gap:4px}nav{gap:0;padding:3px}nav button{padding:8px;font-size:13px}
-footer{gap:6px;flex-wrap:wrap;width:min(350px,96%);justify-content:center;padding:7px}
-footer button{padding:8px}#tip{top:13%}#hint{font-size:12px}
+header,footer,aside,#status{position:absolute;display:flex;gap:6px;align-items:center}
+header{left:2%;top:3%;right:2%;justify-content:space-between;pointer-events:none}
+h1{margin:0;letter-spacing:-1.6px;font-size:clamp(22px,3vw,38px);font-weight:1000}
+h1 span{color:#fffbe3;text-shadow:0 3px #327883}
+nav,footer,aside,dialog{background:#fff9e6;padding:6px;border-radius:17px;border:2px solid #193f44;box-shadow:0 4px #193f44;pointer-events:auto}
+button,a{display:inline-block;color:inherit;font:inherit;text-decoration:none;background:none;cursor:pointer;border:0;border-radius:10px;padding:10px}
+button:hover,a:hover{background:#f2e6c6}
+button.on{background:#194c50;color:white}
+button:disabled{opacity:.45}
+footer,#status{bottom:4%;left:50%;transform:translateX(-50%);white-space:nowrap}
+#status{bottom:calc(4% + 80px);background:#163e42ed;color:white;padding:8px 16px;border-radius:24px;font-size:13px;text-align:center;pointer-events:none}
+aside{right:2%;top:47%;transform:translateY(-50%);flex-direction:column}
+aside button{font-size:20px;padding:5px 10px}
+i{display:block;width:30px;height:19px;margin:0 auto 4px;background:var(--m);border:2px solid #153f44;border-radius:5px;box-shadow:inset 0 -5px #0002}
+#seed{background:#ffbd55}
+dialog{max-width:min(420px,93%);padding:20px;color:inherit;line-height:1.6}
+dialog::backdrop{background:#14353c99}
+@media(max-width:720px){
+body{font-size:12px}button,a{padding:7px 5px}footer{width:96%;justify-content:center;flex-wrap:wrap;gap:2px;bottom:2%}
+aside{right:1%;top:22%;transform:none;padding:3px}#status{bottom:calc(2% + 120px);white-space:normal;width:max-content;max-width:96%}
+nav{padding:3px}i{width:23px}
 }
-@media(max-height:520px){#tip{top:17%}footer{bottom:2%;width:max-content;transform:translateX(-50%) scale(.72);transform-origin:bottom}}
 </style>
-<canvas id="world" aria-label="Vector building area. Tap a grid point or use the controls below."></canvas>
-<header><h1>Vector <span>Vale</span></h1><nav><button id="quest">Challenges</button><button id="free">Sandbox</button><button onclick="document.querySelector('dialog').showModal()">?</button></nav></header>
-<div id="tip"><div id="task"></div><div id="hint" aria-live="polite"></div></div>
-<footer>
-<section>X <div class="step"><button aria-label="Decrease X">−</button><output></output><button aria-label="Increase X">+</button></div></section>
-<section>Y <div class="step"><button aria-label="Decrease Y">−</button><output></output><button aria-label="Increase Y">+</button></div></section>
-<button id="build">Build +</button><button id="undo">↶ Undo</button><button id="reset">Reset</button>
-</footer>
-<dialog><h2>How to build</h2>
-<p>Help the fox reach the flag. Each arrow adds a piece of trail. Aim by tapping a grid point or changing X and Y with the arrow keys.</p>
-<p>Positive X goes right. Positive Y goes up. Each vector starts at the last tip. For example, (2, 1) + (1, −1) lands at (3, 0).</p>
-<p>Press Enter to build or Backspace to undo. In Sandbox, return to any earlier point to fill a shape. Switching modes keeps each trail until you reload.</p>
-<button class="active" onclick="this.parentElement.close()">Got it</button></dialog>
-<script src="vale.js"></script>
+<canvas></canvas>
+<header><h1>Vector <span>Vale</span></h1><nav><button id="seed" title="Generate new terrain"></button><a href="challenges.html">2D quests</a><button id="help">?</button></nav></header>
+<aside><button id="up">+</button>Y <b id="height"></b><button id="down">−</button><button id="home" title="Reset camera">⌂</button></aside>
+<div id="status" aria-live="polite"></div>
+<footer><button id="connect">Connect</button><button id="paint">Paint</button><button id="undo">Undo</button><button id="clear">Clear</button></footer>
+<dialog><h2>Build in three dimensions</h2>
+<p>Drag to orbit. Scroll or pinch to zoom. Use + and − to move the grid up and down. Y is height. X and Z run along the ground.</p>
+<p>In Connect, tap dots to join them. Change height between taps for vertical or sloping beams. Return to the first dot to fill a flat shape. Tap the last dot or press Escape to finish an open frame.</p>
+<p>Choose a material, then use Paint to tap any filled panel. Clear removes all construction, including the example hut. Undo restores it.</p>
+<p>New land changes the surroundings and keeps your builds. This browser saves your world locally.</p>
+<button class="on" onclick="this.parentElement.close()">Start building</button></dialog>
+<script src="vendor/three.min.js"></script>
+<script src="world.js"></script>
