@@ -173,7 +173,7 @@ async function start(){
  }catch{}
  dirty.clear()
 
- ready=true;save();home()
+ ready=true;save();home();startWildlife()
 }
 const names=['Grass','Earth','Stone','Sand','Pine','Wood','Gold','Lilac']
 const shapes=['Sphere','Cube','Cylinder']
@@ -284,6 +284,10 @@ function sculpt(){
 let timer
 function finish(){
  clearInterval(timer);button=null;column=null
+ if(falling)return advanceFall(true)
+ if(stroke.size)settle()
+}
+function commitStroke(){
  if(stroke.size){
   undo.push(new Map(stroke));stroke.clear()
   if(undo.length>24)undo.shift()
@@ -291,7 +295,7 @@ function finish(){
  }
 }
 $('undo').onclick=()=>{
- finish()
+ finish();advanceFall(true)
  const last=undo.pop()
  if(!last)return
  for(const [i,[d,m]] of last){writeSample(i,d,m);storeChange(i)}
@@ -307,7 +311,7 @@ canvas.onpointerdown=e=>{
  if(!ready)return
  if(!document.pointerLockElement)canvas.setPointerCapture(e.pointerId)
  if(e.button!==0&&e.button!==2)return
- finish();locate(e);target();button=e.button
+ finish();advanceFall(true);locate(e);target();button=e.button
  if(button===2&&vertical&&!keys.has('q')&&brush.visible){
   column={tip:brush.position.clone(),bottom:brush.position.y*4}
  }
@@ -347,7 +351,7 @@ function solid(x,y,z){
  if(y<=floorY)return true
  if(x<0||z<0||x>=N-1||y>=H-1||z>=N-1)return false
  const i=index(Math.floor(x),Math.floor(y),Math.floor(z))
- const u=x%1,v=y%1,w=z%1
+ const u=x%1,v=y-Math.floor(y),w=z%1
  const row=k=>valueAt(k)*(1-u)+valueAt(k+1)*u
  const plane=k=>row(k)*(1-v)+row(k+Y)*v
  return plane(i)*(1-w)+plane(i+Z)*w>0
@@ -388,6 +392,22 @@ function groundBetween(x,z,low,high){
  }
  return high
 }
+// Scan upward in small increments so a low ceiling cannot be skipped.
+function stepUp(x,z,fromX,fromZ){
+ // Probe beyond the interpolated lip so a tall wall cannot be climbed
+ // as a sequence of tiny steps across a single grid cell.
+ const dx=Math.sign(x-fromX)*.24,dz=Math.sign(z-fromZ)*.24
+ if(solid(x+dx*1.75,bodyY-eye+.82,z+dz*1.75))return false
+ for(let n=1;n<=8;n++){
+  const y=bodyY+n*.1
+  if(blocked(fromX,y,fromZ))break
+  if(!blocked(x,y,z)){
+   bodyY=groundBetween(x,z,y-.1,y)
+   return true
+  }
+ }
+ return false
+}
 function physics(dt){
  const p=camera.position
  const dir=new T.Vector3(keys.has('d')-keys.has('a'),flying?keys.has(' ')-keys.has('shift'):0,keys.has('s')-keys.has('w'))
@@ -399,15 +419,14 @@ function physics(dt){
   const old=p[axis]
   p[axis]=clamp(old+dir[axis],.5,(N-1)/4-.5)
   if(blocked(p.x,bodyY,p.z)){
-   if(grounded&&!blocked(p.x,bodyY+.32,p.z))
-    bodyY=groundBetween(p.x,p.z,bodyY,bodyY+.32)
-   else p[axis]=old
+   const climbed=grounded&&stepUp(p.x,p.z,axis==='x'?old:p.x,axis==='z'?old:p.z)
+   if(!climbed)p[axis]=old
   }
  }
  velocity=flying?0:Math.max(-13,velocity-gravity*dt)
  const dy=flying?dir.y:velocity*dt
  const follow=grounded&&!flying&&velocity<=0
- const below=bodyY+(follow?-.28:dy)
+ const below=bodyY+(follow?-.42:dy)
  if((follow||dy<0)&&blocked(p.x,below,p.z)){
   bodyY=groundBetween(p.x,p.z,below,bodyY)
   grounded=!flying
@@ -452,7 +471,7 @@ onkeydown=e=>{
 }
 onkeyup=e=>{keys.delete(e.key.toLowerCase());draw()}
 onblur=()=>{keys.clear();finish()}
-onpagehide=finish
+onpagehide=()=>{finish();advanceFall(true)}
 onresize=()=>{
  renderer.setPixelRatio(Math.min(1,1440/innerWidth))
  renderer.setSize(innerWidth,innerHeight)

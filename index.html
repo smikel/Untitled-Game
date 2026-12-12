@@ -27,16 +27,18 @@ dialog::backdrop{background:#1238}
 #flight{background:#123c;padding:8px 12px;border-radius:14px} @media(max-width:840px){header{flex-wrap:wrap}nav{margin-top:4px}}
 </style>
 <canvas></canvas>
-<header><div><h1>Vector <span>Vale</span></h1><small id="saved">Generating island…</small></div><div id="flight"></div><nav><button id="gravity">Gravity · Normal</button><button id="look">F · Mouse look</button><button id="home">Home</button><a href="builder.html">Builder</a><button id="help">?</button></nav></header>
+<header><div><h1>Vector <span>Vale</span></h1><small id="saved">Generating island…</small></div><div id="flight"></div><nav><button id="gravity">Gravity · Normal</button><button id="look">F · Mouse look</button><button id="home">Home</button><button id="help">?</button></nav></header>
 <div id="aim" hidden>+</div>
 <div id="hint">Left digs · Hold right to grow straight up · B switches mode</div>
 <footer><button id="axis">↑ Vertical</button><button id="shape">Sphere</button><button id="radius">1 m</button><button id="undo">Undo</button></footer>
 <dialog><h2>Sculpt the island</h2>
 <p>Press F to look around with the mouse, Esc to release. Without mouse look, hold L and move the mouse. Fly with WASD, Space to jump. Double-tap Space to toggle flight. Fly up with Space and down with Shift. H brings you home.</p>
 <p>Hold left to dig. Hold right to grow straight up from your first click. Press B for surface building. Hold Q while brushing to smooth. Scroll for radius, R for shape and 1–8 for material. Alt snaps to half metres. Z undoes a stroke.</p>
-<p>Changes save in this browser. Builder opens the earlier vector sandbox with its own saves.</p>
+<p>Disconnected pieces fall when you release the brush. Z restores the whole stroke, including any collapse. Changes save in this browser.</p>
 <button class="active" onclick="this.parentElement.close()">Explore</button>
-<a href="island/">Original island</a><button id="new">New island</button></dialog>
+<button id="new">New island</button></dialog>
 <script src="vendor/three.min.js"></script>
 <script src="field.js"></script>
+<script src="support.js"></script>
+<script src="wildlife.js"></script>
 <script src="matter.js"></script>
