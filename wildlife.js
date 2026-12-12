@@ -113,8 +113,8 @@ function startWildlife(){
 
 // One bubble at a time. Project the animal's head into the HUD and
 // sample the field along the sightline to avoid calls through walls.
-const calls=[['sniff sniff','squeak!'],['growl..','yip!'],['tweet','chirp!']]
-let caller=null,nextCall=Infinity,expires=0
+const calls=[['sniff sniff','squeak!','snuffle..'],['growl..','yip!','woof!'],['tweet','chirp!','peep peep']]
+let caller=null,previousCaller=null,nextCall=Infinity,expires=0
 function callPosition(a){
  if(!a.model.visible)return null
  const head=a.head.getWorldPosition(new THREE.Vector3())
@@ -135,13 +135,15 @@ function updateCall(now){
  const bubble=$('call')
  if(!caller&&now>=nextCall){
   const nearby=animals.filter(callPosition)
-  caller=nearby[Math.floor(Math.random()*nearby.length)]
+  const choices=nearby.length>1?nearby.filter(a=>a!==previousCaller):nearby
+  caller=choices[Math.floor(Math.random()*choices.length)]
   nextCall=now+1000
   if(caller){
-   const options=calls[caller.species]
+   previousCaller=caller
+   const options=calls[caller.species].filter(call=>call!==bubble.textContent)
    bubble.textContent=options[Math.floor(Math.random()*options.length)]
    expires=now+2400
-   nextCall=now+7500+Math.random()*8500
+   nextCall=now+5000+Math.random()*4500
   }
  }
  if(!caller)return
