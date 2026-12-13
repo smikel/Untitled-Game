@@ -23,7 +23,7 @@ async function play(browser,mobile){
  await p.goto(url);await p.waitForFunction(()=>ready)
  const before=await world()
  const shades=await coats()
- assert.equal(shades.length,10)
+ assert.equal(shades.filter(([id])=>!id.startsWith('panda:')).length,12)
  for(let i=0;i<5;i++){
   assert.notEqual(shades[i][1],shades[i+5][1])
   assert.notEqual(shades[i][2],shades[i+5][2])
@@ -216,7 +216,7 @@ async function play(browser,mobile){
   await press('feed')
   assert.equal(await count(),n-1)
   assert.equal(await hearts(),2)
-  assert(await p.evaluate(i=>companion.has(animals[i])&&animals.length===10,i))
+  assert(await p.evaluate(i=>companion.has(animals[i])&&animals.length===(grove?.inhabited?13:12),i))
   await press('help');await release(previous)
   assert.deepEqual(await roster(),[shades[i][0]])
  }

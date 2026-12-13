@@ -23,11 +23,19 @@ Each Draw stroke changes one 75 cm layer, even if you pause or double back. Let 
 ## Make two friends
 
 1. Choose **Walk**. Look for a pink berry bush or purple mushrooms in the clearing. Choose **Pick** (X) within 4.5 m. A patch gives you two snacks if you have room. Walk away and return to find more.
-2. Face a rabbit, fox, chick, penguin or sheep within 6 m. **Feed** (T) names the animal and shows what it will eat. One snack makes it your pet. No friendship meter or waiting.
+2. Face a rabbit, fox, chick, penguin, sheep or squirrel within 6 m. **Feed** (T) names the animal and shows what it will eat. One snack makes it your pet. No friendship meter or waiting.
 3. Feed a second animal to have **two pets** follow you. Look for a pink and a purple heart. You can have two of the same species: each has its own stable shade, such as a tan rabbit and a cream rabbit.
 4. To change pets, choose **More** and tap the button naming the pet you want to let roam. Check the coat colour and heart to tell them apart. If both spots are taken, pressing T or the pets button opens this list instead of spending food or replacing anyone. Current and former pets are safe from Eat.
 
 Your pets can still appear in wildlife photos, without the hearts. They don't block walking or sculpting. Each pet looks for safe dry ground near you if you travel far away or build around it. It can wait out of sight until there's room. Both pets, old friends and up to nine of each food stay with the island in this browser when storage is available. Earlier one-pet saves keep their pet and snacks.
+
+## Woodland squirrels
+
+Look around the tree line for a chestnut or grey squirrel with a bushy tail. Face one in **Walk** and use **Feed** when you have a berry. A squirrel can follow as one of your two pets. You can also take a bonus photo without changing the five original Golden Lens goals.
+
+## Wildflowers and butterflies
+
+Look just ahead and to the right when you first choose **Walk**. Butterflies flutter over small flower patches, and you can find different colours as you travel. They are scenery and don’t take up a pet slot.
 
 ## A secret in the grass
 
@@ -39,13 +47,13 @@ Not every grove has a panda. If a little bear is munching a sprig there, try the
 
 Choose **More → Go fishing**. Walk to blue water or choose **To shore** to visit an open bank. Choose **Cast**, watch the float and wait for **Reel in!**. The bite waits for you. Tap the button or the water, or press Space or Enter. **Done** or Escape leaves fishing. **More → Back home** returns you to the meadow.
 
-A catch gives you one fish. Eat it after a sprint or feed it to a new pet. Penguins prefer fish when you have one, but any food works for all five common animals. A panda only accepts berries.
+A catch gives you one fish. Eat it after a sprint or feed it to a new pet. Penguins prefer fish when you have one, but any food works for all five common animals. Pandas and squirrels only accept berries.
 
 ## Digging and eating
 
 - **Draw** stops at 6 m below each original ground column. **Walk** lets you dig deeper by moving closer: only matter within 6 m of your viewpoint can be removed, even by a large brush. The game tells you when you reach the limit. An entirely rejected cut leaves your reserve and undo history untouched.
 - **Stamina** drops when you jump or sprint in Walk. Hold Shift while moving or push the thumb pad to its outer edge to sprint. Rest, or press **G** or tap **Eat** to use one collected snack. The button names the food and the result shows how much stamina you regained, up to 35. You never eat at full stamina.
-- Both meters stay visible during normal play. **∞ Free** means building costs nothing and low stamina never limits movement. For the optional challenge choose **Walk → More → Walking tools → Resource limits**. Digging then replenishes matter, building spends it and low stamina can limit jumping or sprinting. In this mode only, an empty pocket lets you eat a visible wild animal within 6 m. Pandas and animals you have befriended are always protected. Draw stays free. Reloading keeps terrain and reserve but starts in free play.
+- Both meters stay visible during normal play. **∞ Free** means building costs nothing and low stamina never limits movement. For the optional challenge choose **Walk → More → Walking tools → Resource limits**. Digging then replenishes matter, building spends it and low stamina can limit jumping or sprinting. In this mode only, an empty pocket lets you eat a visible wild animal within 6 m. Pandas, squirrels and animals you have befriended are always protected. Draw stays free. Reloading keeps terrain and reserve but starts in free play.
 
 ## Stretch
 

@@ -2,7 +2,8 @@
 // island without storing motion, touching terrain or creating extra animals.
 const animals=[]
 // The first three IDs are also the slots used by older photo albums.
-const penguin=3,sheep=4,panda=5
+const penguin=3,sheep=4,panda=5,squirrel=6
+const berryEater=a=>a?.species===panda||a?.species===squirrel
 function startWildlife(){
  const fur=new Map(),round=new T.DodecahedronGeometry(1),point=new T.ConeGeometry(1,2,5)
  function part(parent,color,x,y,z,w,h,d,geometry=round){
@@ -20,7 +21,8 @@ function startWildlife(){
   [['gold',0xffce42],['lemon',0xffe073]],
   [['navy',0x1c3048],['slate',0x394c66]],
   [['ivory',0xfff6dd],['oat',0xe4d4ba]],
-  [['snow',0xfffdf5],['pearl',0xf4ede0]]
+  [['snow',0xfffdf5],['pearl',0xf4ede0]],
+  [['chestnut',0xbf5729],['grey',0x938d88]]
  ]
  function makePenguin(model,head,feet,navy){
   const orange=0xff8c24
@@ -74,6 +76,31 @@ function startWildlife(){
   part(head,0x8dc744,.299,-.079,.417,.11,.04,.029).rotation.z=.53
   part(head,0x429848,.274,-.155,.417,.089,.035,.023).rotation.z=-.52
  }
+ function makeSquirrel(model,head,feet,coat){
+  const tuft=coat===0xbf5729?0x8f391a:0x605d63
+  part(model,coat,0,.25,0,.168,.218,.19)
+  part(model,white,0,.232,.09,.127,.155,.121)
+  head.position.set(0,.462,.108)
+  part(head,coat,0,0,0,.207,.172,.185)
+  for(const side of [-1,1]){
+   part(head,tuft,.127*side,.157,-.036,.061,.109,.053,point).rotation.z=-side*.28
+   part(head,0xfaad89,.129*side,.14,.009,.029,.064,.019).rotation.z=-side*.28
+   part(head,dark,.104*side,.017,.14,.037,.054,.034)
+   part(head,white,.096*side,.038,.166,.012,.014,.01)
+   part(head,white,.047*side,-.062,.163,.068,.057,.051)
+   part(model,coat,.093*side,.261,.154,.051,.084,.051).rotation.z=side*.53
+   feet.push(part(model,tuft,.102*side,.048,.034,.062,.052,.121))
+  }
+  part(head,dark,0,-.031,.209,.041,.026,.026)
+  // Curl off to one side so even a face-on silhouette reads as a squirrel.
+  const tail=new T.Group()
+  tail.position.set(.067,.145,-.11);model.add(tail)
+  part(tail,coat,.09,.033,-.101,.103,.107,.155)
+  part(tail,coat,.22,.196,-.155,.126,.225,.124).rotation.z=-.5
+  part(tail,coat,.259,.405,-.153,.158,.181,.138)
+  part(tail,tuft,.16,.513,-.144,.147,.103,.101).rotation.z=.27
+  return tail
+ }
  function makeSmallAnimal(model,head,feet,species,coat){
   const rabbit=species===0,fox=species===1
   part(model,coat,0,.26,0,.235,.22,fox?.46:.32)
@@ -104,11 +131,13 @@ function startWildlife(){
   const [shade,coat]=shades[species][(seed+number)%2]
   const model=new T.Group(),head=new T.Group(),feet=[]
   scene.add(model);model.add(head)
+  let tail
   if(species===penguin)makePenguin(model,head,feet,coat)
   else if(species===sheep)makeSheep(model,head,feet,coat)
   else if(species===panda)makePanda(model,head,feet,coat)
+  else if(species===squirrel)tail=makeSquirrel(model,head,feet,coat)
   else makeSmallAnimal(model,head,feet,species,coat)
-  return {model,head,feet,species,shade,id:animalNames[species]+':'+number,heading:Math.random()*6.28,phase:0,time:0}
+  return {model,head,feet,tail,species,shade,id:animalNames[species]+':'+number,heading:Math.random()*6.28,phase:0,time:0}
  }
  // Search from above the feet, rejecting cliffs, submerged ground and walls.
  function ground(x,z,y){
@@ -116,14 +145,69 @@ function startWildlife(){
   for(let h=y+.36;h>=y-.7;h-=.075)if(solid(x,h,z))return h<sea-.08?null:h+.035
   return null
  }
+ // A trunk alone might now be a stump. Check both wood and foliage in
+ // the edited field, not just the original tree positions.
+ function standing(tree){
+  const i=index(tree.x*4,tree.y*4,tree.z*4)
+  const trunk=i+3*Y,crown=i+10*Y
+  return valueAt(trunk)>0&&materialAt(trunk)===5&&valueAt(crown)>0&&[4,6].includes(materialAt(crown))
+ }
+ function findTree(a,near){
+  const p=camera.position,forward=camera.getWorldDirection(new T.Vector3())
+  const cx=Math.floor(p.x/8),cz=Math.floor(p.z/8),options=[]
+  for(let u=cx-2;u<=cx+2;u++)for(let v=cz-2;v<=cz+2;v++){
+   const patch=woodland.get(u+','+v)
+   if(!patch)continue
+   for(const tree of patch){
+    const dx=tree.x-p.x,dz=tree.z-p.z,r=Math.hypot(dx,dz)
+    if(r<5||r>17||!near&&dx*forward.x+dz*forward.z> -3)continue
+    // Favour clear views near the edge of the starter meadow.
+    const angle=Math.acos(clamp((dx*forward.x+dz*forward.z)/r,-1,1))
+    options.push({tree,r,score:near?r+angle*9:Math.abs(r-12)})
+   }
+  }
+  options.sort((a,b)=>a.score-b.score)
+  for(const {tree,r} of options.slice(0,36)){
+   if(!standing(tree)||animals.some(b=>b!==a&&b.tree===tree))continue
+   const angle=Math.atan2(p.x-tree.x,p.z-tree.z)
+   for(const turn of [0,.55,-.55,1.1,-1.1]){
+    const x=tree.x+1.62*Math.sin(angle+turn),z=tree.z+1.62*Math.cos(angle+turn)
+    const y=ground(x,z,tree.y)
+    if(y===null||y<sea||solid(x,y+.84,z)||solid(x,y+.16,z)||solid(x,y+1.2,z))continue
+    if(near&&Math.abs(x-p.x)<1.9&&Math.hypot(x-p.x,z-p.z)<5.7)continue
+    if(animals.some(b=>b!==a&&b.model.visible&&Math.hypot(b.model.position.x-x,b.model.position.z-z)<1.3))continue
+    const delta=new T.Vector3(x,y+.45,z).sub(p)
+    if(!near&&delta.dot(forward)> -1)continue
+    if(near&&r<12){
+     let clear=true
+     for(let t=.05;t<1;t+=.025)if(solid(p.x+delta.x*t,p.y+delta.y*t,p.z+delta.z*t)){clear=false;break}
+     if(!clear)continue
+    }
+    return {tree,x,y,z}
+   }
+  }
+ }
+ // Reserve the first squirrel's spot before placing the random herd.
+ // This keeps the same island's first tree encounter easy to find.
+ const firstTree=findTree(null,true)
  function spawn(a,near){
   const p=camera.position
+  if(a.species===squirrel){
+   const site=near?firstTree:findTree(a,false)
+   a.model.visible=!!site;a.tree=site?.tree
+   if(!site)return
+   const {x,y,z}=site
+   a.base=y;a.model.position.set(x,y,z);a.walk=false;a.time=3
+   a.heading=a.model.rotation.y=Math.atan2(p.x-x,p.z-z)
+   return
+  }
   for(let i=0;i<35;i++){
    // Give a new player one clear encounter before the animals wander.
    const inMeadow=near&&a.species===0&&i===0
    const angle=near?yaw+(Math.random()-.5)*(inMeadow?.26:1.55):yaw+Math.PI+(Math.random()-.5)*2.3
    const r=inMeadow?3.7+Math.random()*.6:near?3+Math.random()*4:12+Math.random()*5
    const x=p.x-Math.sin(angle)*r,z=p.z-Math.cos(angle)*r
+   if(near&&firstTree&&Math.hypot(firstTree.x-x,firstTree.z-z)<1.75)continue
    // Replacements must be behind the camera, including when looking down.
    if(!near&&new THREE.Vector3(x-p.x,0,z-p.z).dot(camera.getWorldDirection(new THREE.Vector3()))>-.5)continue
    if(animals.some(b=>b!==a&&Math.hypot(b.model.position.x-x,b.model.position.z-z)<1.4))continue
@@ -161,6 +245,10 @@ function startWildlife(){
   const a=create(i%panda,Math.floor(i/panda))
   spawn(a,i<panda);animals.push(a)
  }
+ for(let i=0;i<2;i++){
+  const a=create(squirrel,i)
+  spawn(a,i===0);animals.push(a)
+ }
  grove=createBamboo(seed)
  if(grove?.inhabited){
   const a=create(panda,0)
@@ -197,19 +285,27 @@ function startWildlife(){
    if(a.species===panda){if(visit(a,dt))visible=true;continue}
    const dx=p.x-camera.position.x,dz=p.z-camera.position.z
    const range=Math.hypot(dx,dz)
-   if(!a.model.visible||range>Math.max(22,scene.fog.far+1)){
+   if(!a.model.visible||range>Math.max(22,scene.fog.far+1)||
+    a.species===squirrel&&(!a.tree||!standing(a.tree)||Math.hypot(p.x-a.tree.x,p.z-a.tree.z)>3)){
     spawn(a,false)
     if(!a.model.visible)a.returnAfter=now+1000
     continue
    }
    a.time-=dt
-   if(range<2.1){
+   if(a.species===squirrel&&range<6){
+    // Settle for a snack or photo instead of fleeing the approach.
+    a.walk=false;a.time=.65;a.heading=Math.atan2(-dx,-dz)
+   }else if(range<2.1){
     a.heading=Math.atan2(dx,dz);a.time=1;a.walk=true
    }else if(a.time<=0){
     a.walk=!a.walk;a.time=.7+Math.random()*2.7
     a.heading+=(Math.random()-.5)*3.5
    }
-   const speed=a.walk?(range<2.1?2: .65):0
+   if(a.species===squirrel&&a.walk){
+    const tx=a.tree.x-p.x,tz=a.tree.z-p.z,d=Math.hypot(tx,tz)
+    if(d>2.4||d<1.25)a.heading=Math.atan2(tx,tz)+(d<1.25?Math.PI:0)
+   }
+   const speed=a.walk?(range<2.1?2:a.species===squirrel?1.15:.65):0
    const x=p.x+Math.sin(a.heading)*speed*dt,z=p.z+Math.cos(a.heading)*speed*dt
    const y=ground(x,z,a.base)
    if(y===null){
@@ -223,13 +319,15 @@ function startWildlife(){
   companion.mark()
   if(photos.active)photos.track()
   updateCall(now)
-  if(visible&&!moving&&!falling&&button===null)renderer.render(scene,sceneCamera())
+  const hasButterflies=typeof butterflies!=='undefined'&&butterflies&&butterflies.update(now)
+  if((visible||hasButterflies)&&!moving&&!falling&&button===null)renderer.render(scene,sceneCamera())
  }
  function animate(a,x,y,z,dt){
    const p=a.model.position
    a.base=y;a.phase+=dt*(a.walk?9:2)
    a.model.rotation.y+=Math.atan2(Math.sin(a.heading-a.model.rotation.y),Math.cos(a.heading-a.model.rotation.y))*.35
-   const hop=a.walk&&a.species===0?.135*Math.abs(Math.sin(a.phase)):0
+   if(a.tail)a.tail.rotation.z=.13*Math.sin(a.phase*1.8)
+   const hop=a.walk?(a.species===0?.135:a.tail?.06:0)*Math.abs(Math.sin(a.phase)):0
    p.set(x,y+hop,z)
    a.head.rotation.x=.11*Math.sin(a.phase)
    if(a.species===penguin)a.model.rotation.z=a.walk?.12*Math.sin(a.phase):0
@@ -246,7 +344,7 @@ function startWildlife(){
 // One bubble at a time. Project the animal's head into the HUD and
 // sample the field along the sightline to avoid calls through walls.
 const calls=[['sniff sniff','squeak!','snuffle..'],['growl..','yip!','woof!'],['tweet','chirp!','peep peep'],
- ['honk!','honk honk','awk!'],['baa!','baaa','baa baa'],['crunch!','munch munch','chomp!']]
+ ['honk!','honk honk','awk!'],['baa!','baaa','baa baa'],['crunch!','munch munch','chomp!'],['chit chit','chirr!','chatter!']]
 let caller=null,previousCaller=null,nextCall=Infinity,expires=0
 function callPosition(a){
  if(!a.model.visible||drawing.active||companion.has(a))return null
@@ -254,7 +352,7 @@ function callPosition(a){
  const distance=head.distanceTo(camera.position)
  if(distance>10)return null
  const point=head.clone()
- point.y+=[.5,.54,.26,.36,.59,.63][a.species]
+ point.y+=[.5,.54,.26,.36,.59,.63,.43][a.species]
  point.project(camera)
  if(Math.abs(point.x)>.89||Math.abs(point.y)>.65||Math.abs(point.z)>1)return null
  const p=new THREE.Vector3()
@@ -287,7 +385,7 @@ function updateCall(now){
  bubble.hidden=false
 }
 
-const animalNames=['rabbit','fox','chick','penguin','sheep','panda'],eatRange=6
+const animalNames=['rabbit','fox','chick','penguin','sheep','panda','squirrel'],eatRange=6
 let noticeTimer
 function clearNotice(){
  clearTimeout(noticeTimer)
@@ -333,7 +431,7 @@ function eatNearby(){
   if(!metered())return notice('Pick berries or mushrooms, or catch a fish')
   const chosen=animalTarget()
   if(!chosen)return notice('Get a clear view of an animal within '+eatRange+' m')
-  if(chosen.species===panda)return notice('Pandas are safe! Try picking berries.')
+  if(berryEater(chosen))return notice((chosen.species===panda?'Pandas':'Squirrels')+' are safe! Try picking berries.')
   if(forage.friend(chosen))return notice('Friends are safe! Find berries or mushrooms.')
   meal='wild '+animalNames[chosen.species]
   chosen.model.visible=false

@@ -9,7 +9,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
   await p.waitForFunction(()=>ready)
   await p.locator('#view').click()
   assert.deepEqual(await p.evaluate(()=>animals.filter(a=>a.species!==panda).map(a=>animalNames[a.species])),
-   ['rabbit','fox','chick','penguin','sheep','rabbit','fox','chick','penguin','sheep'])
+   ['rabbit','fox','chick','penguin','sheep','rabbit','fox','chick','penguin','sheep','squirrel','squirrel'])
   const stage=(id,distance)=>p.evaluate(([id,distance])=>{
    // Keep the real animal meshes still in a clear region for reproducible framing.
    flying=true;grounded=false;velocity=0;bodyY=20

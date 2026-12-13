@@ -32,3 +32,9 @@ Serve the project root as described in README.md. Run the scripts in tests/ sequ
 ## Limits
 
 These are software WebGL browser tests, not playtests with a child or measurements on a physical mobile device. Other browsers, large saves and low-powered hardware still need hands-on testing. Rescue cannot guarantee a nearby spot if every candidate is blocked or submerged; Back home or Undo remains available. Undo history is session-only. Each pet uses short steps and a safe landing search, not a general pathfinder. If there is no dry landing, the affected pet waits out of sight. Terrain, reserve, food, friendships and best photos use local browser storage; a separately opened file may have a different save from a local web server.
+
+## Woodland update
+
+- Added two squirrel coats (chestnut and grey) and habitats indexed from real generated trees. Feeding one berry can adopt a squirrel into the existing two slots. Squirrels are protected from eating and their journal entry is a bonus; prior animal IDs, album goals and saves are unchanged.
+- Added small animated butterflies over flower patches. They reuse three local groups and share the wildlife render loop; no controls, targets or saved data. Flower rendering uses instances, and patches respect edited ground.
+- Verified on Chromium at desktop and 390×844 touch sizes: natural squirrel discovery and adoption; visible, moving butterflies from the ordinary Walk entry; and panda discovery, adoption and reload in the integrated build. No physical handset test.

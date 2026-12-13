@@ -39,7 +39,7 @@ async function explore(b,mobile,which){
  const home=await p.evaluate(()=>[grove?.x,grove?.y,grove?.z,grove?.plants.length,grove?.group.visible,animals.length,animals.at(-1).model.visible])
  console.log({mobile,which,home})
  assert.deepEqual(home.slice(0,1),[64.5])
- assert.deepEqual(home.slice(2),[23.5,20,false,11,false])
+ assert.deepEqual(home.slice(2),[23.5,20,false,13,false])
  assert.equal(await p.locator('#found').innerText(),'0/5')
  await press('view')
  await press('pick');await press('pick')
@@ -128,7 +128,7 @@ async function placement(which,near,inhabited){
   const p=await b.newPage()
   await prepare(p,which)
   assert.deepEqual(await p.evaluate(()=>[grove.near,grove.inhabited,animals.length,grove.group.visible]),
-   [near,inhabited,inhabited?11:10,false])
+   [near,inhabited,inhabited?13:12,false])
   assert(await p.evaluate(()=>{
    const r=Math.hypot(grove.x-64,grove.z-64)
    return (grove.near?r>33&&r<49:r>105&&r<285)&&grove.plants.length>=14&&

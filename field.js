@@ -6,6 +6,14 @@ const offset=[1,Y,Z],floorY=-256
 const density=new Int8Array(512*512*64),kind=new Uint8Array(density.length)
 const deep=new Map(),extra=new Map(),deepChunks=new Set()
 const heights=new Uint16Array(Y),trees=[null],canopy=new Uint16Array(Y)
+// Index real trunks in 8 m patches, without changing the generator's
+// random stream. Squirrels only search nearby patches when finding a tree.
+const woodland=new Map()
+function rememberTree(x,y,z){
+ const key=(x>>5)+','+(z>>5)
+ if(!woodland.has(key))woodland.set(key,[])
+ woodland.get(key).push({x:x/4,y:y/4,z:z/4})
+}
 function localIndex(i){
  const y=Math.floor(i/Y),column=i-y*Y,x=column%width+low,z=Math.floor(column/width)+low
  return x>=0&&x<512&&z>=0&&z<512&&y>=0&&y<64?x+z*512+y*262144:-1
@@ -77,6 +85,7 @@ function extendWorld(random,a,b){
   if(base<17||base>40)continue
   const h=12+random()*8,color=random()<.2?6:4
   const id=trees.push({x,z,base,h,color})-1
+  rememberTree(x+low,Math.round(base),z+low)
   for(let u=-6;u<=6;u++)for(let v=-6;v<=6;v++){
    const r=Math.hypot(u,v)
    if(r<5.5)canopy[x+u+(z+v)*width]=id
@@ -87,6 +96,7 @@ const palette=['#8bc956','#b87042','#8995ad','#edaa58','#319879','#6e4234','#ffd
 const clamp=(x,a,b)=>Math.min(b,Math.max(a,x))
 const encode=d=>clamp(Math.round(d*36),-127,127)||-1
 function generate(seed){
+ woodland.clear()
  const N=512,H=64,index=(x,y,z)=>x+y*262144+z*512
  let state=seed
  const random=()=>((state=Math.imul(state,1664525)+1013904223>>>0)/4294967296)
@@ -134,6 +144,7 @@ function generate(seed){
    for(let k=-1;k<=1;k++)stamp(x+k*3,y,z+k,11,7,(u,v,w)=>Math.min(v+3,3-Math.hypot(u,v*.29,w)))
   }else{
    const h=8+Math.floor(random()*13)
+   rememberTree(x,y,z)
    stamp(x,y+4,z,7,5,(u,v,w)=>Math.min(1.65-Math.hypot(u,w),6-Math.abs(v)))
    if(Math.sin(x*.055+a)>0){
     stamp(x,y+5,z,h,4,(u,v,w)=>Math.min(v+.4,(h-v)*.42-Math.hypot(u,w)))

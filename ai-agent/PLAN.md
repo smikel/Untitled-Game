@@ -21,3 +21,7 @@
 4. On a real phone, check whether a player can recognise jointed bamboo from overhead, enter its clearing and take a photo. Use a separate seeded playtest world, never replace a player's island to look for a panda.
 
 Use the real index.html entry and run all browser tests before updating the development branch. Verify standalone builds against the same committed source. Do not change main or publish a deployment as part of this work.
+
+## Woodland wildlife
+
+Add squirrels around standing generated trees, not in the middle of builds. Reuse the existing Feed, pet capacity and journal. Add fluttering butterflies as small, local scenery around flowers; no new button or save key. Verify existing islands, the two-pet limit, bonus photo compatibility and mobile sightlines before updating the private playtest.

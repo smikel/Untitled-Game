@@ -2,7 +2,7 @@
 // game's WebGL canvas. No device camera, screen capture or upload is used.
 const photos=(()=>{
  const species=animalNames.map(name=>name[0].toUpperCase()+name.slice(1))
- // The rare visitor is a surprise, not a missing slot on ordinary islands.
+ // Keep five original goals. Bonus species appear only after a photo.
  const total=panda,maxStars=3*total
  const storageKey='matter-meadows-wildlife-v1'
  const plateWidth=480
@@ -141,7 +141,7 @@ const photos=(()=>{
    el('finder').animate([{backgroundColor:'#fff9'},{backgroundColor:'transparent'}],220)
   }
   note(species[id]+'  ·  '+stars(score),temporary?'Photo kept for this session':
-   id===panda?'Bonus photo! Open your album':
+   id>=total?'Bonus photo! Open your album':
    found()===total?'All '+total+' found! Open your album':'Added to journal  ·  '+found()+' of '+total+' found')
  }
  function renderAlbum(){
@@ -154,13 +154,13 @@ const photos=(()=>{
   plates.replaceChildren()
   species.forEach((name,i)=>{
    const photo=best[i]
-   if(i===panda&&!photo)return
+   if(i>=total&&!photo)return
    const figure=document.createElement('figure')
    const picture=document.createElement(photo?'img':'div')
    if(photo){picture.alt=name+' in Matter Meadows';picture.src=photo.url}
    else{picture.className='empty';picture.textContent='Not found'}
    const label=document.createElement('figcaption')
-   label.textContent=name+' '+stars(photo?.score||0)+(i===panda?' · Bonus':'')
+   label.textContent=name+' '+stars(photo?.score||0)+(i>=total?' · Bonus':'')
    figure.append(picture,label)
    if(photo){
     const download=document.createElement('button')

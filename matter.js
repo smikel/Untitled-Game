@@ -351,6 +351,11 @@ const stretch=createStretchTool()
 const companion=createCompanion()
 const forage=createForage()
 const fishing=createFishing()
+const butterflies=typeof createButterflies==='function'&&createButterflies({
+ T,world:scene,focus:()=>drawing.active?drawing.focus:camera.position,
+ ground:(x,z)=>x<=low/4+1||z<=low/4+1||x>=high/4-1||z>=high/4-1?null:originalLevel(x,z)-eye-.09,
+ solidAt:solid,seaLevel:sea,enabled:()=>ready&&!document.hidden
+})
 $('pick').onclick=forage.pick
 $('feed').onclick=forage.feed
 $('fish').onclick=()=>{
@@ -424,6 +429,7 @@ function draw(){
  if(caller)updateCall(performance.now())
  companion.mark()
  forage.showPlants()
+ butterflies?.update?.(performance.now())
  renderer.render(scene,sceneCamera())
 }
 function home(firstFrame=false){
