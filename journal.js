@@ -38,7 +38,7 @@ const photos=(()=>{
  }
  function toggle(){
   if(!ready||dialog.open)return
-  finish();advanceFall(true);drag=null
+  finish();advanceFall(true);bridge.leave();drag=null
   active=!active
   messageUntil=0
   document.body.classList.toggle('framing',active)

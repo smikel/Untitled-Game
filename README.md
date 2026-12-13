@@ -11,6 +11,7 @@ From the repository root, run `python3 -m http.server 3000 --bind 127.0.0.1` and
 | Control | Action |
 | --- | --- |
 | Shift on foot, C | Sprint, duck |
+| V, then two clicks | Preview and build a bridge between solid banks |
 | P, J | Toggle the wildlife camera, open your journal |
 | In the camera | Drag to aim, click or press Enter to take a photo |
 | G | Eat a nearby animal in front of you to restore stamina |
@@ -24,6 +25,12 @@ From the repository root, run `python3 -m http.server 3000 --bind 127.0.0.1` and
 | Z, H | Undo a stroke, return home |
 
 Digging replenishes matter and building consumes it. Undo restores the corresponding balance. Sprinting and jumping cost stamina, which recovers gradually when you rest.
+
+## Build a bridge
+
+Press **V**, click the first bank and aim at the far side. Scroll for deck width and choose a material with **1–8**. The preview shows the matter cost after allowing for existing terrain. Narrow the span to save matter, or leave bridge mode and dig to replenish it. A second click places it. Right-click or **Z** cancels an anchor. **V** returns to the brush.
+
+A span can run 1–12 m horizontally and rise or fall by at most half that distance. The new deck is editable terrain: walk across it, dig it apart or use a single undo to restore your matter and the ground underneath.
 
 ## Wildlife journal
 

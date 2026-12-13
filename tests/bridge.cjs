@@ -1,0 +1,91 @@
+const {chromium}=require('playwright'),assert=require('node:assert/strict')
+;(async()=>{
+ const b=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',args:['--no-sandbox','--enable-unsafe-swiftshader']})
+ try{
+  const p=await b.newPage({viewport:{width:1060,height:640}})
+  const errors=[]
+  p.on('pageerror',e=>errors.push(e.message))
+  await p.goto(process.env.GAME_URL||'http://127.0.0.1:3000/')
+  await p.waitForFunction(()=>ready)
+  await p.locator('#help').click()
+  await p.getByRole('button',{name:'Explore'}).click()
+  assert.equal(await p.locator('dialog').isVisible(),false)
+  // Fly over the flat starting meadow. All terrain edits below use real clicks.
+  const overhead=()=>p.evaluate(()=>{
+   flying=true;grounded=false;velocity=0;bodyY=11.5
+   camera.position.set(64,bodyY,68)
+   yaw=0;pitch=-Math.PI/2
+   camera.rotation.set(pitch,yaw,0,'YXZ')
+   draw()
+  })
+  await overhead()
+  const screen=x=>p.evaluate(x=>{
+   const pt=new THREE.Vector3(x,5.74,68).project(camera)
+   return [(1+pt.x)*innerWidth/2,(1-pt.y)*innerHeight/2]
+  },x)
+  const start=await screen(62),mid=await screen(64),end=await screen(66)
+  const state=()=>p.evaluate(()=>[reserve,undo.length,stroke.size,solid(64,5.65,68),
+   materialAt(index(256,23,272)),[...changed.values()].reduce((n,m)=>n+m.size,0)])
+  await p.locator('#radius').click()
+  await p.mouse.click(...mid)
+  await p.waitForFunction(()=>!falling)
+  const dug=await state()
+  assert.equal(dug[3],false)
+  assert.equal(dug[1],1)
+  await p.locator('#bridgeBtn').click()
+  await p.keyboard.press('7')
+  await p.mouse.click(...start)
+  await p.mouse.move(...end)
+  assert.match(await p.locator('#hint').innerText(),/Gold.*Click to build/)
+  assert.deepEqual(await state(),dug)
+  await p.mouse.click(...end,{button:'right'})
+  assert.equal(await p.evaluate(()=>bridge.anchored),false)
+  await p.mouse.click(...start)
+  await p.keyboard.press('z')
+  assert.deepEqual(await state(),dug)
+  await p.mouse.click(...start)
+  await p.keyboard.press('p')
+  assert(await p.evaluate(()=>photos.active&&!bridge.active&&!bridge.anchored))
+  await p.keyboard.press('p')
+  await p.keyboard.press('v')
+  await p.mouse.click(...start)
+  await p.evaluate(()=>{reserve=0;meters()})
+  await p.mouse.click(...end)
+  assert.match(await p.locator('#hint').innerText(),/Need .* more/)
+  assert.deepEqual(await state(),[0,...dug.slice(1)])
+  await p.evaluate(amount=>{reserve=amount;meters();draw()},dug[0])
+  await p.mouse.wheel(0,100)
+  await p.waitForFunction(()=>radius===1)
+  const quote=await p.locator('#hint').innerText()
+  const cost=parseFloat(quote.match(/([0-9.]+) m³/)[1])
+  await p.mouse.click(...end)
+  await p.waitForFunction(()=>!falling)
+  const built=await state()
+  const debit=await p.evaluate(start=>(start-reserve)/volumeUnit,dug[0])
+  assert.equal(debit.toFixed(2),cost.toFixed(2))
+  assert.equal(built[1],dug[1]+1)
+  assert(built[3]&&built[4]===6)
+  // Walk from bank to bank with the normal collision loop, without jumping.
+  const crossing=await p.evaluate(()=>{
+   flying=false;grounded=true;velocity=0;bodyY=7.4
+   camera.position.set(61.5,bodyY,68)
+   keys.add('d')
+   let bottom=Infinity
+   for(let i=0;i<145;i++){physics(.008);bottom=Math.min(bottom,bodyY-eye)}
+   keys.clear()
+   return {bottom,x:camera.position.x}
+  })
+  assert(crossing.bottom>5.65&&crossing.x>66)
+  await overhead()
+  await p.keyboard.press('z')
+  assert.deepEqual(await state(),dug)
+  await p.mouse.click(...start)
+  await p.mouse.click(...end)
+  assert.deepEqual(await state(),built)
+  await p.reload()
+  await p.waitForFunction(()=>ready)
+  assert.deepEqual(await state(),[built[0],0,...built.slice(2)])
+  assert.deepEqual(errors,[])
+  console.log('Bridge: cancel, camera, cost, walk, undo, rebuild, reload passed',quote,crossing)
+ }finally{await b.close()}
+})()

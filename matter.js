@@ -254,14 +254,14 @@ async function start(){
  }catch{}
  dirty.clear()
 
- ready=true;photos.load();meters();save();home(true)
+ ready=true;photos.load();$('bridgeBtn').disabled=false;meters();save();home(true)
 }
 const names=['Grass','Earth','Stone','Sand','Pine','Wood','Gold','Lilac']
 const shapes=['Sphere','Cube','Cylinder']
 let material=3,shape=0,radius=1,button=null,yaw=0,pitch=0
 let vertical=true,column=null
 $('axis').onclick=()=>{
- finish()
+ finish();bridge.leave()
  vertical=!vertical
  $('axis').textContent=vertical?'↑ Vertical':'Surface'
  $('hint').textContent=vertical?'Hold right to grow straight up · B switches mode':'Right adds at cursor · B switches mode'
@@ -269,6 +269,7 @@ $('axis').onclick=()=>{
 const keys=new Set(),cursor=new T.Vector2(),ray=new T.Raycaster()
 const brush=new T.Mesh(undefined,new T.MeshBasicMaterial({transparent:true,opacity:.55,depthWrite:false}))
 scene.add(brush)
+const bridge=createBridgeTool()
 function updateBrush(){
  brush.geometry.dispose()
  brush.geometry=[()=>new T.IcosahedronGeometry(1,1),()=>new T.BoxGeometry(2,2,2),()=>new T.CylinderGeometry(1,1,2,16)][shape]()
@@ -298,10 +299,11 @@ function target(){
  ray.setFromCamera(cursor,camera)
  ray.far=15
  const hit=ray.intersectObjects([...chunks.values()],false)[0]
- brush.visible=!!hit
- if(!hit)return
+ brush.visible=!!hit&&!bridge.active
+ if(!hit){if(bridge.active)bridge.preview(null);return}
  brush.position.copy(hit.point)
  if(keys.has('alt'))brush.position.multiplyScalar(2).round().multiplyScalar(.5)
+ if(bridge.active)bridge.preview(brush.position)
 }
 function draw(){
  if(!ready)return
@@ -317,11 +319,13 @@ function draw(){
  chunks.forEach(cull)
  ocean.children.forEach(cull)
  $('aim').style.display=document.pointerLockElement?'block':'none'
- $('undo').disabled=!undo.length
+ $('undo').disabled=!undo.length&&!bridge.anchored
+ $('undo').textContent=bridge.anchored?'Cancel':'Undo'
  if(caller)updateCall(performance.now())
  renderer.render(scene,camera)
 }
 function home(firstFrame=false){
+ bridge.leave()
  ducked=false;duckUntil=0
  camera.position.set(64,15,70)
  while(camera.position.y<H/4+2&&blocked(64,camera.position.y,70))camera.position.y+=.25
@@ -375,6 +379,9 @@ function sculpt(){
      }
     }
    }
+ applySculptEdits(editsToApply,cost)
+}
+function applySculptEdits(editsToApply,cost){
  // Apply a whole pulse or none, so an empty meter never leaves half a shape.
  if(cost>reserve){
   clearInterval(timer)
@@ -407,6 +414,7 @@ function commitStroke(){
  }
 }
 $('undo').onclick=()=>{
+ if(bridge.anchored){bridge.cancel();return}
  finish();advanceFall(true)
  const last=undo.pop()
  if(!last)return
@@ -425,7 +433,9 @@ canvas.onpointerdown=e=>{
  if(!document.pointerLockElement)canvas.setPointerCapture(e.pointerId)
  if(photos.active){photos.down(e);return}
  if(e.button!==0&&e.button!==2)return
- finish();advanceFall(true);locate(e);target();button=e.button
+ finish();advanceFall(true);locate(e);target()
+ if(bridge.active){bridge.pick(e.button);return}
+ button=e.button
  if(button===2&&vertical&&!keys.has('q')&&brush.visible){
   column={tip:brush.position.clone(),bottom:brush.position.y*4}
  }
@@ -634,6 +644,8 @@ onkeydown=e=>{
   if(k==='escape'&&!document.pointerLockElement){photos.toggle();return}
   if(!['w','a','s','d','f','h','c','e',' ','shift'].includes(k))return
  }
+ if(k==='v'){bridge.toggle();return}
+ if(k==='escape'&&bridge.active){bridge.cancel();return}
  if(k===' '||k==='alt'||k==='z')e.preventDefault()
  keys.add(k)
  if(k===' ')jump()
