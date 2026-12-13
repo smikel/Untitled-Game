@@ -104,6 +104,7 @@ function createForage(){
  const friend=a=>friends.has(a.id)
  const amount=i=>bag[i]+' '+(bag[i]===1?single[i]:plural[i])
  function first(a){
+  if(a?.species===panda)return bag[0]?0:-1
   return a?.species===penguin&&bag[2]?2:bag.findIndex(n=>n>0)
  }
  function label(id,text){
@@ -128,10 +129,11 @@ function createForage(){
    label('feedLabel',full?'2 pets already':'Feed '+animalNames[target.species])
    label('offer',full?'See pets in More':'1 '+single[food]+(companion.pets.length?' · Second pet':' · Make pet'))
   }
-  const prompt=contents||(!patch&&target&&!companion.full?'Find berries or mushrooms to make a pet':'')
+  const prompt=target?.species===panda&&!bag[0]&&!companion.full?'Pandas like berries':
+   contents||(!patch&&target&&!companion.full?'Find berries or mushrooms to make a pet':'')
   $('pouch').hidden=!prompt;label('pouch',prompt)
   // Keep eating in a different corner. Never turn a friend into a meal.
-  const wild=metered()&&a&&!friend(a)
+  const wild=metered()&&a&&a.species!==panda&&!friend(a)
   const meal=first()
   $('eat').hidden=stamina>=100||meal<0&&!wild
   label('eatLabel',meal>=0?'Eat '+single[meal]:wild?'Eat '+animalNames[a.species]:'Eat')
@@ -156,7 +158,7 @@ function createForage(){
   const a=animalTarget(true)
   if(!a)return notice(animalTarget()?'Already your pet!':'Face an animal within '+eatRange+' m')
   const food=first(a)
-  if(food<0)return notice('Pick berries or mushrooms, or catch a fish')
+  if(food<0)return notice(a.species===panda?'Pandas like berries! Look for a pink bush.':'Pick berries or mushrooms, or catch a fish')
   if(!companion.add(a))return
   bag[food]--;friends.add(a.id);showPets()
   result('♥ Your '+animalNames[a.species]+' will follow you!')
@@ -181,6 +183,7 @@ function createForage(){
  function release(a){
   if(!companion.has(a))return
   dialog.close();companion.remove(a);showPets()
+  if(a.species===panda){a.model.visible=false;return result('Your panda went back to the bamboo')}
   result('Your '+a.shade+' '+animalNames[a.species]+' is free to roam')
  }
  function eat(){

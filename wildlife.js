@@ -2,7 +2,7 @@
 // island without storing motion, touching terrain or creating extra animals.
 const animals=[]
 // The first three IDs are also the slots used by older photo albums.
-const penguin=3,sheep=4
+const penguin=3,sheep=4,panda=5
 function startWildlife(){
  const fur=new Map(),round=new T.DodecahedronGeometry(1),point=new T.ConeGeometry(1,2,5)
  function part(parent,color,x,y,z,w,h,d,geometry=round){
@@ -19,7 +19,8 @@ function startWildlife(){
   [['ginger',0xf07a2a],['rust',0xd95d31]],
   [['gold',0xffce42],['lemon',0xffe073]],
   [['navy',0x1c3048],['slate',0x394c66]],
-  [['ivory',0xfff6dd],['oat',0xe4d4ba]]
+  [['ivory',0xfff6dd],['oat',0xe4d4ba]],
+  [['snow',0xfffdf5],['pearl',0xf4ede0]]
  ]
  function makePenguin(model,head,feet,navy){
   const orange=0xff8c24
@@ -51,6 +52,27 @@ function startWildlife(){
   part(head,face,0,0,0,.219,.212,.206)
   part(head,fleece,0,.153,0,.224,.123,.192)
   part(head,0xf9aa97,0,-.085,.184,.084,.05,.053)
+ }
+ function makePanda(model,head,feet,coat){
+  const ink=0x26263a
+  part(model,coat,0,.43,-.08,.388,.375,.46)
+  part(model,ink,0,.44,.205,.41,.357,.23)
+  part(model,coat,0,.42,-.52,.092,.1,.09)
+  head.position.set(0,.68,.37)
+  part(head,coat,0,0,0,.42,.383,.365)
+  for(const side of [-1,1]){
+   part(head,ink,side*.303,.283,-.03,.135,.147,.124)
+   part(head,ink,side*.167,.014,.29,.11,.15,.061).rotation.z=side*.52
+   part(head,0x110f20,side*.143,.035,.346,.049,.06,.034)
+   part(head,0xffffff,side*.13,.053,.376,.017,.019,.014)
+   for(const z of [-.273,.218])feet.push(part(model,ink,side*.231,.164,z,.141,.185,.16))
+  }
+  part(head,white,0,-.099,.329,.16,.119,.101)
+  part(head,ink,0,-.063,.414,.071,.045,.041)
+  // A sprig of bamboo bobs at the corner of its mouth.
+  part(head,0x458736,.165,-.14,.417,.171,.014,.014).rotation.z=.17
+  part(head,0x8dc744,.299,-.079,.417,.11,.04,.029).rotation.z=.53
+  part(head,0x429848,.274,-.155,.417,.089,.035,.023).rotation.z=-.52
  }
  function makeSmallAnimal(model,head,feet,species,coat){
   const rabbit=species===0,fox=species===1
@@ -84,6 +106,7 @@ function startWildlife(){
   scene.add(model);model.add(head)
   if(species===penguin)makePenguin(model,head,feet,coat)
   else if(species===sheep)makeSheep(model,head,feet,coat)
+  else if(species===panda)makePanda(model,head,feet,coat)
   else makeSmallAnimal(model,head,feet,species,coat)
   return {model,head,feet,species,shade,id:animalNames[species]+':'+number,heading:Math.random()*6.28,phase:0,time:0}
  }
@@ -133,10 +156,28 @@ function startWildlife(){
   }
   a.model.visible=false
  }
- // One of each near home, another roaming further out. Keep ten animals.
- for(let i=0;i<2*animalNames.length;i++){
-  const a=create(i%animalNames.length,Math.floor(i/animalNames.length))
-  spawn(a,i<animalNames.length);animals.push(a)
+ // Ten ordinary animals keep their order, IDs and respawn rules.
+ for(let i=0;i<2*panda;i++){
+  const a=create(i%panda,Math.floor(i/panda))
+  spawn(a,i<panda);animals.push(a)
+ }
+ grove=createBamboo(seed)
+ if(grove?.inhabited){
+  const a=create(panda,0)
+  a.model.visible=false;animals.push(a)
+ }
+ // Never respawn a wild panda behind the player. It stays in its clearing
+ // and looks up from its sprig when approached. Releasing it sends it home.
+ function visit(a,dt){
+  const p=drawing.active?drawing.focus:camera.position,{x,y,z}=grove
+  const near=Math.hypot(p.x-x,p.z-z)<(drawing.active?18:21)
+  a.model.visible=near&&solid(x,y-.12,z)&&!solid(x,y+.17,z)&&!solid(x,y+.72,z)
+  if(!a.model.visible)return false
+  a.walk=false
+  a.heading=Math.atan2(p.x-x,p.z-z)
+  animate(a,x,y,z,dt)
+  a.head.rotation.x+=.05*Math.sin(a.phase*4)
+  return true
  }
  let last=performance.now()
  nextCall=last+2500
@@ -153,6 +194,7 @@ function startWildlife(){
     if(a.model.visible)animate(a,p.x,a.base,p.z,dt)
     visible=true;continue
    }
+   if(a.species===panda){if(visit(a,dt))visible=true;continue}
    const dx=p.x-camera.position.x,dz=p.z-camera.position.z
    const range=Math.hypot(dx,dz)
    if(!a.model.visible||range>Math.max(22,scene.fog.far+1)){
@@ -204,7 +246,7 @@ function startWildlife(){
 // One bubble at a time. Project the animal's head into the HUD and
 // sample the field along the sightline to avoid calls through walls.
 const calls=[['sniff sniff','squeak!','snuffle..'],['growl..','yip!','woof!'],['tweet','chirp!','peep peep'],
- ['honk!','honk honk','awk!'],['baa!','baaa','baa baa']]
+ ['honk!','honk honk','awk!'],['baa!','baaa','baa baa'],['crunch!','munch munch','chomp!']]
 let caller=null,previousCaller=null,nextCall=Infinity,expires=0
 function callPosition(a){
  if(!a.model.visible||drawing.active||companion.has(a))return null
@@ -212,7 +254,7 @@ function callPosition(a){
  const distance=head.distanceTo(camera.position)
  if(distance>10)return null
  const point=head.clone()
- point.y+=[.5,.54,.26,.36,.59][a.species]
+ point.y+=[.5,.54,.26,.36,.59,.63][a.species]
  point.project(camera)
  if(Math.abs(point.x)>.89||Math.abs(point.y)>.65||Math.abs(point.z)>1)return null
  const p=new THREE.Vector3()
@@ -245,7 +287,7 @@ function updateCall(now){
  bubble.hidden=false
 }
 
-const animalNames=['rabbit','fox','chick','penguin','sheep'],eatRange=6
+const animalNames=['rabbit','fox','chick','penguin','sheep','panda'],eatRange=6
 let noticeTimer
 function clearNotice(){
  clearTimeout(noticeTimer)
@@ -291,6 +333,7 @@ function eatNearby(){
   if(!metered())return notice('Pick berries or mushrooms, or catch a fish')
   const chosen=animalTarget()
   if(!chosen)return notice('Get a clear view of an animal within '+eatRange+' m')
+  if(chosen.species===panda)return notice('Pandas are safe! Try picking berries.')
   if(forage.friend(chosen))return notice('Friends are safe! Find berries or mushrooms.')
   meal='wild '+animalNames[chosen.species]
   chosen.model.visible=false

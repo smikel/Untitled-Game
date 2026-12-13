@@ -2,12 +2,13 @@
 // game's WebGL canvas. No device camera, screen capture or upload is used.
 const photos=(()=>{
  const species=animalNames.map(name=>name[0].toUpperCase()+name.slice(1))
- const total=species.length,maxStars=3*total
+ // The rare visitor is a surprise, not a missing slot on ordinary islands.
+ const total=panda,maxStars=3*total
  const storageKey='matter-meadows-wildlife-v1'
  const plateWidth=480
  const el=id=>document.getElementById(id)
  let best=[],active=false,drag=null,temporary=false,messageUntil=0,returnToDraw=false
- const found=()=>best.filter(Boolean).length
+ const found=()=>best.slice(0,total).filter(Boolean).length
  const stars=n=>'★'.repeat(n)+'☆'.repeat(3-n)
  function tally(){
   el('found').textContent=el('tally').textContent=found()+'/'+total
@@ -19,7 +20,7 @@ const photos=(()=>{
    const record=db&&JSON.parse(localStorage.getItem(storageKey))
    if(record?.seed===seed&&Array.isArray(record.best)){
     // Albums made before penguins and sheep keep their original slots.
-    for(const [i,photo] of record.best.slice(0,total).entries()){
+    for(const [i,photo] of record.best.slice(0,species.length).entries()){
      if([1,2,3].includes(photo?.score)&&typeof photo.url==='string'&&
         photo.url.startsWith('data:image/jpeg;base64,'))best[i]=photo
     }
@@ -140,10 +141,11 @@ const photos=(()=>{
    el('finder').animate([{backgroundColor:'#fff9'},{backgroundColor:'transparent'}],220)
   }
   note(species[id]+'  ·  '+stars(score),temporary?'Photo kept for this session':
+   id===panda?'Bonus photo! Open your album':
    found()===total?'All '+total+' found! Open your album':'Added to journal  ·  '+found()+' of '+total+' found')
  }
  function renderAlbum(){
-  const score=best.reduce((sum,photo)=>sum+(photo?.score||0),0)
+  const score=best.slice(0,total).reduce((sum,photo)=>sum+(photo?.score||0),0)
   el('goal').textContent=(score===maxStars?'Golden lens':found()===total?'All '+total+' found!':
    'Find all '+total+' animals')+'  ·  '+score+'/'+maxStars+' stars'
   el('photoStorage').textContent=temporary?'Session only. Download the photos you want to keep.':
@@ -151,13 +153,14 @@ const photos=(()=>{
   const plates=el('plates')
   plates.replaceChildren()
   species.forEach((name,i)=>{
-   const figure=document.createElement('figure')
    const photo=best[i]
+   if(i===panda&&!photo)return
+   const figure=document.createElement('figure')
    const picture=document.createElement(photo?'img':'div')
    if(photo){picture.alt=name+' in Matter Meadows';picture.src=photo.url}
    else{picture.className='empty';picture.textContent='Not found'}
    const label=document.createElement('figcaption')
-   label.textContent=name+' '+stars(photo?.score||0)
+   label.textContent=name+' '+stars(photo?.score||0)+(i===panda?' · Bonus':'')
    figure.append(picture,label)
    if(photo){
     const download=document.createElement('button')

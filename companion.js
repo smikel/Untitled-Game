@@ -16,7 +16,7 @@ function createCompanion(){
   return {side,color,heart,pet:null}
  }
  const slots=[slot(1,'#e53765'),slot(-1,'#8651da')]
- const height=[.88,.9,.56,.95,.9],width=[.34,.59,.28,.33,.55]
+ const height=[.88,.9,.56,.95,.9,1.12],width=[.34,.59,.28,.33,.55,.72]
  const rim=Array.from({length:8},(_,i)=>[Math.sin(i*Math.PI/4),Math.cos(i*Math.PI/4)])
  const find=pet=>pet&&slots.find(s=>s.pet===pet)
  function add(pet,restore=false){

@@ -11,7 +11,7 @@ await p.locator('#view').click()
 assert.equal(await p.locator('a').count(),0)
 await p.screenshot({path:'/tmp/animals.jpg'})
 const phase=await p.evaluate(()=>animals.map(a=>a.phase))
-assert.equal(phase.length,10)
+assert.equal(phase.length,await p.evaluate(()=>grove?.inhabited?11:10))
 await p.waitForTimeout(500)
 assert(await p.evaluate(prev=>animals.some((a,i)=>a.phase!==prev[i]),phase))
 const climb=await p.evaluate(()=>{

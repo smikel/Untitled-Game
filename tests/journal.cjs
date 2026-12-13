@@ -8,7 +8,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
   await p.goto(process.env.GAME_URL||'http://127.0.0.1:3000/')
   await p.waitForFunction(()=>ready)
   await p.locator('#view').click()
-  assert.deepEqual(await p.evaluate(()=>animals.map(a=>animalNames[a.species])),
+  assert.deepEqual(await p.evaluate(()=>animals.filter(a=>a.species!==panda).map(a=>animalNames[a.species])),
    ['rabbit','fox','chick','penguin','sheep','rabbit','fox','chick','penguin','sheep'])
   const stage=(id,distance)=>p.evaluate(([id,distance])=>{
    // Keep the real animal meshes still in a clear region for reproducible framing.

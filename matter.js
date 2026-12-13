@@ -417,6 +417,7 @@ function draw(){
  }
  chunks.forEach(cull)
  ocean.children.forEach(cull)
+ grove?.update(sceneCamera().position,scene.fog.far)
  $('aim').hidden=!document.pointerLockElement
  $('undo').disabled=!undo.length&&!falling&&!stroke.size&&!stretch.anchored
  $('undoLabel').textContent=stretch.anchored?'Cancel':'Undo'

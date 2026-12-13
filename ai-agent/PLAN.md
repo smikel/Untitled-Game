@@ -9,6 +9,7 @@
 - Show matter and stamina without covering the play area. Explain when an action is blocked. Eating should have a visible target and result without adding a second hunger system or a permanent inventory panel.
 - Keep foraging and fishing optional. Both berries and mushrooms should be visible from home, and the shore shortcut should lead to real water. Use one snack to make a pet, no bait shop, friendship levels or timers for the player to race.
 - Keep at most two active companions. Give each species two stable coat shades and each follower its own heart, resting spot and dry-ground recovery. A full pair must never spend a snack or switch pets automatically. Let the player choose which pet to release in More. Keep former friends safe from Eat. Carry the old single-pet identity, friendships and snacks forward on that island only.
+- Keep rare discoveries off the starting screen, without a new menu, shopping or timers. Keep the bamboo and its possible resident stable for each island. A panda is optional for both the photo challenge and pet play. Avoid changes to the terrain generator, old saves or per-frame searches.
 - Keep the camera outside actual rendered terrain, including thin corners, low ceilings and restored structures. Do not hide a collision failure behind a blank frame. Test the actual vertical motion before probing below the feet. Keep a short trail of reachable steps for undo and collapse, not a shortcut through walls. Offer an explicit nearby escape from pits on both touch and desktop.
 - Preserve local chunk coordinates, existing deep tunnels and the first three photo slots. Add species to the same world and album without a new menu. Keep photos local. Require no network access for play.
 
@@ -17,5 +18,6 @@
 1. Watch a first-time player draw a doorway and walk through it on a real phone or tablet. Prefer improving the interaction over adding another permanent control.
 2. Verify the camera on unusual screen ratios, thin diagonals and rapidly changing slopes. Profile nearby triangle selection, terrain meshing, support checks and cached shadows on low-powered hardware.
 3. Check how easy it is to find wildlife around heavily edited shores and meadows. Retain natural movement, clear sightlines and hidden respawns. Check two companions following through narrow doorways and across irregular ledges. Watch whether a first-time player can distinguish two pets of the same species and choose the right one to let roam.
+4. On a real phone, check whether a player can recognise jointed bamboo from overhead, enter its clearing and take a photo. Use a separate seeded playtest world, never replace a player's island to look for a panda.
 
 Use the real index.html entry and run all browser tests before updating the development branch. Verify standalone builds against the same committed source. Do not change main or publish a deployment as part of this work.
