@@ -104,9 +104,10 @@ function createForage(){
  const friend=a=>friends.has(a.id)
  const amount=i=>bag[i]+' '+(bag[i]===1?single[i]:plural[i])
  const berryHint=a=>(a.species===panda?'Pandas':'Squirrels')+' like berries'
+ const fishHint=a=>(a.species===penguin?'Penguins':'Foxes')+' love fish! More → Go fishing'
  function first(a){
   if(berryEater(a))return bag[0]?0:-1
-  return a?.species===penguin&&bag[2]?2:bag.findIndex(n=>n>0)
+  return prefersFish(a)&&bag[2]?2:bag.findIndex(n=>n>0)
  }
  function label(id,text){
   if($(id).textContent!==text)$(id).textContent=text
@@ -130,8 +131,12 @@ function createForage(){
    label('feedLabel',full?'2 pets already':'Feed '+animalNames[target.species])
    label('offer',full?'See pets in More':'1 '+single[food]+(companion.pets.length?' · Second pet':' · Make pet'))
   }
-  const prompt=berryEater(target)&&!bag[0]&&!companion.full?berryHint(target):
-   contents||(!patch&&target&&!companion.full?'Find berries or mushrooms to make a pet':'')
+  let prompt=contents
+  if(target&&!companion.full&&food<0){
+   if(berryEater(target))prompt=berryHint(target)
+   else if(prefersFish(target))prompt=fishHint(target)
+   else if(!patch)prompt='Find berries or mushrooms to make a pet'
+  }
   $('pouch').hidden=!prompt;label('pouch',prompt)
   // Keep eating in a different corner. Never turn a friend into a meal.
   const wild=metered()&&a&&!berryEater(a)&&!friend(a)
@@ -159,10 +164,13 @@ function createForage(){
   const a=animalTarget(true)
   if(!a)return notice(animalTarget()?'Already your pet!':'Face an animal within '+eatRange+' m')
   const food=first(a)
-  if(food<0)return notice(berryEater(a)?berryHint(a)+'! Look for a pink bush.':'Pick berries or mushrooms, or catch a fish')
+  if(food<0){
+   if(berryEater(a))return notice(berryHint(a)+'! Look for a pink bush.')
+   return notice(prefersFish(a)?fishHint(a):'Pick berries or mushrooms, or catch a fish')
+  }
   if(!companion.add(a))return
   bag[food]--;friends.add(a.id);showPets()
-  result('♥ Your '+animalNames[a.species]+' will follow you!')
+  result('♥ '+(food===2?'You shared a fish! ':'')+'Your '+animalNames[a.species]+' will follow you!')
  }
  function showPets(){
   const list=$('petList'),pets=companion.pets

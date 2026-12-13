@@ -2,8 +2,9 @@
 // island without storing motion, touching terrain or creating extra animals.
 const animals=[]
 // The first three IDs are also the slots used by older photo albums.
-const penguin=3,sheep=4,panda=5,squirrel=6
+const foxSpecies=1,penguin=3,sheep=4,panda=5,squirrel=6
 const berryEater=a=>a?.species===panda||a?.species===squirrel
+const prefersFish=a=>a?.species===foxSpecies||a?.species===penguin
 function startWildlife(){
  const fur=new Map(),round=new T.DodecahedronGeometry(1),point=new T.ConeGeometry(1,2,5)
  function part(parent,color,x,y,z,w,h,d,geometry=round){
@@ -102,7 +103,7 @@ function startWildlife(){
   return tail
  }
  function makeSmallAnimal(model,head,feet,species,coat){
-  const rabbit=species===0,fox=species===1
+  const rabbit=species===0,fox=species===foxSpecies
   part(model,coat,0,.26,0,.235,.22,fox?.46:.32)
   part(model,white,0,.23,.13,.19,.15,.21)
   head.position.set(0,.45,fox?.34:.22)

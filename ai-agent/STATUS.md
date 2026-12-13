@@ -38,3 +38,9 @@ These are software WebGL browser tests, not playtests with a child or measuremen
 - Added two squirrel coats (chestnut and grey) and habitats indexed from real generated trees. Feeding one berry can adopt a squirrel into the existing two slots. Squirrels are protected from eating and their journal entry is a bonus; prior animal IDs, album goals and saves are unchanged.
 - Added small animated butterflies over flower patches. They reuse three local groups and share the wildlife render loop; no controls, targets or saved data. Flower rendering uses instances, and patches respect edited ground.
 - Verified on Chromium at desktop and 390×844 touch sizes: natural squirrel discovery and adoption; visible, moving butterflies from the ordinary Walk entry; and panda discovery, adoption and reload in the integrated build. No physical handset test.
+
+## Timed fishing and fish friendships
+
+- After a bite, the player reels when the moving marker enters the striped zone. Waiting costs nothing; three wrong presses let the fish go. The first catch zone is generous, and reduced-motion uses a slower stepped marker. No bait, extra button or world-save change.
+- Fish are the preferred snack for penguins and foxes. The existing choice of other ordinary snacks remains if no fish are held, and pandas/squirrels keep their berry preference. A full two-pet roster does not spend food from a failed attempt.
+- Verified the regular desktop and reduced-motion 390px touch flows, water/reach, a miss without reward, a successful timed catch, three misses in succession, three cancellation paths, pouch limit, caught fish → fox → saved pet and reload. Fox and penguin feeding also checked at both widths with mixed snacks and a full roster. This was Chromium desktop and emulated touch, not a physical handset.

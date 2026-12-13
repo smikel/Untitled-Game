@@ -1,6 +1,21 @@
-// Fishing is optional in Walk. A bite waits for the player, not a reaction timer.
+// A bite stays available until three mistimed presses. Use the most recently
+// painted marker position rather than an invisible, newer position.
+function fishingTimingAt(elapsed,slow=false){
+ const half=slow?3000:2100,phase=Math.max(0,elapsed)%(half*2)/half
+ const position=phase<1?phase:2-phase
+ return slow?Math.round(position*16)/16:position
+}
+function fishingInZone(position,zone){
+ return position>=zone[0]&&position<=zone[1]
+}
+if(typeof module!=='undefined'&&module.exports)module.exports={fishingTimingAt,fishingInZone}
+
 function createFishing(){
  const hud=$('fishingHud'),note=$('fishNote'),cast=$('cast'),shore=$('shore')
+ const timing=$('fishTiming'),pointer=$('fishMarker'),zoneEl=$('fishZone')
+ const slow=matchMedia('(prefers-reduced-motion: reduce)')
+ const zones=[[.52,.89],[.18,.48],[.56,.86],[.27,.57]]
+ let zone=zones[0],start=0,position=0,misses=0,casts=0,lockUntil=0
  const reach=7
  const rim=Array.from({length:8},(_,i)=>[.76*Math.sin(i*Math.PI/4),.76*Math.cos(i*Math.PI/4)])
  let state='off',spot=null,biteTimer,frame
@@ -97,9 +112,10 @@ function createFishing(){
  function show(next,text,needWater=false){
   state=next
   note.textContent=text
-  cast.textContent=state==='waiting'?'Waiting…':state==='bite'?'Reel in!':state==='caught'?'Cast again':'Cast'
+  cast.textContent=state==='waiting'?'Waiting…':state==='bite'?'Reel in!':state==='caught'||state==='escaped'?'Cast again':'Cast'
   cast.disabled=state==='waiting'
   shore.hidden=!needWater
+  timing.hidden=state!=='bite'
   marker.visible=state==='waiting'||state==='bite'||state==='caught'
   float.visible=state!=='caught'
   float.position.y=state==='bite'?-.085:0
@@ -107,23 +123,46 @@ function createFishing(){
   fish.visible=state==='caught'
   fish.position.y=.45
   cancelAnimationFrame(frame)
-  if((state==='bite'||state==='caught')&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
-   const start=performance.now()
-   function animate(now){
-    const t=clamp((now-start)/600,0,1),hop=Math.sin(t*Math.PI)
-    if(state==='bite')ripple.scale.setScalar(1.85+.72*hop)
-    else fish.position.y=.45+.37*hop
-    renderer.render(scene,camera)
-    if(t<1)frame=requestAnimationFrame(animate)
+  if(state==='bite'){
+   start=performance.now()
+   const normal=zones[(casts-1)%zones.length]
+   zone=slow.matches?[Math.max(.12,normal[0]-.04),Math.min(.92,normal[1]+.04)]:normal
+   zoneEl.style.setProperty('--zone-start',zone[0]*100+'%')
+   zoneEl.style.setProperty('--zone-width',(zone[1]-zone[0])*100+'%')
+   function paint(at){
+    position=fishingTimingAt(at-start,slow.matches)
+    pointer.style.setProperty('--fish-pos',position*100+'%')
+    timing.dataset.inZone=String(fishingInZone(position,zone))
    }
-   frame=requestAnimationFrame(animate)
+   paint(start)
+   function sweep(now){
+    if(state!=='bite')return
+    paint(now)
+    frame=requestAnimationFrame(sweep)
+   }
+   frame=requestAnimationFrame(sweep)
+  }else if(state==='caught'&&!slow.matches){
+   const caughtAt=performance.now()
+   function hop(now){
+    const t=clamp((now-caughtAt)/600,0,1)
+    fish.position.y=.45+.37*Math.sin(t*Math.PI)
+    renderer.render(scene,camera)
+    if(t<1)frame=requestAnimationFrame(hop)
+   }
+   frame=requestAnimationFrame(hop)
   }
  }
  function castOrReel(){
-  if(state==='off'||state==='waiting'||dialog.open)return
+  if(state==='off'||state==='waiting'||dialog.open||performance.now()<lockUntil)return
   if(state==='bite'){
    if(!reachable(camera.position,spot))show('ready','Move closer to open water',true)
-   else{
+   else if(!fishingInZone(position,zone)){
+    lockUntil=performance.now()+300
+    misses++
+    if(misses>=3)show('escaped','The fish slipped away. Cast again!')
+    else note.textContent='Not quite! Reel when the dot reaches the striped zone.'
+   }else{
+    lockUntil=performance.now()+300
     face(spot);fish.rotation.y=yaw
     const count=forage.catchFish()
     show('caught',typeof count==='number'?'Fish caught! · '+count+' held':count)
@@ -132,10 +171,10 @@ function createFishing(){
    spot=waterNear(camera.position)
    if(!spot)show('ready','Walk to blue water or tap To shore',true)
    else{
-    face(spot);marker.position.copy(spot)
+    face(spot);marker.position.copy(spot);misses=0;casts++
     show('waiting','Watch the float…')
     biteTimer=setTimeout(()=>{
-     show('bite','A bite! · Reel it in')
+     show('bite','A bite! Reel when the dot is in the striped zone.')
      draw()
     },1600)
    }
@@ -145,7 +184,7 @@ function createFishing(){
  function leave(){
   if(state==='off')return
   clearTimeout(biteTimer);cancelAnimationFrame(frame)
-  state='off';spot=null;marker.visible=false;hud.hidden=true
+  state='off';spot=null;marker.visible=false;hud.hidden=true;timing.hidden=true;lockUntil=0
   document.body.classList.remove('fishing')
   $('fish').setAttribute('aria-pressed','false')
   draw()

@@ -45,7 +45,7 @@ Not every grove has a panda. If a little bear is munching a sprig there, try the
 
 ## Go fishing
 
-Choose **More → Go fishing**. Walk to blue water or choose **To shore** to visit an open bank. Choose **Cast**, watch the float and wait for **Reel in!**. The bite waits for you. Tap the button or the water, or press Space or Enter. **Done** or Escape leaves fishing. **More → Back home** returns you to the meadow.
+Choose **More → Go fishing**. Walk to blue water or choose **To shore** to visit an open bank. **Cast**, then wait for a bite. Choose **Reel in!** when the dot is in the striped zone. The dot keeps sweeping back and forth; waiting is fine. Three mistimed presses let that fish go, and you can cast again right away. Tap the button or the water, or press Space or Enter. **Done** or Esc puts the rod away. Eat a fish or offer it to a penguin or fox to make friends. There is no bait to buy and the two-pet limit is unchanged.
 
 A catch gives you one fish. Eat it after a sprint or feed it to a new pet. Penguins prefer fish when you have one, but any food works for all five common animals. Pandas and squirrels only accept berries.
 

@@ -25,3 +25,10 @@ Use the real index.html entry and run all browser tests before updating the deve
 ## Woodland wildlife
 
 Add squirrels around standing generated trees, not in the middle of builds. Reuse the existing Feed, pet capacity and journal. Add fluttering butterflies as small, local scenery around flowers; no new button or save key. Verify existing islands, the two-pet limit, bonus photo compatibility and mobile sightlines before updating the private playtest.
+
+## Timing and friendship fishing pass
+
+- [x] Keep the existing shore shortcut and one-button cast/reel. Add a visible striped catch zone, repeat the marker at a child-friendly pace and only award a fish after a correctly timed press.
+- [x] Verify an early press or a miss cannot add food, waiting is safe, a three-miss attempt clears cleanly, and Escape, Done and mode changes remove the timing UI.
+- [x] Make caught fish a favourite offering for penguins and foxes without breaking the existing two-pet limit or other animal diets. Verify no consumption when a friendship cannot start.
+- [x] Verify desktop and touch, save/reload, a stocked pouch, including the full catch-to-fox flow. Publish only to the existing private playtest; preserve save keys and the separate panda playtest.
