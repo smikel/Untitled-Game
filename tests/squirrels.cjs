@@ -2,6 +2,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
 const url=process.env.GAME_URL||'http://127.0.0.1:3000/'
 async function play(b,mobile){
  const p=await b.newPage({viewport:mobile?{width:390,height:844}:{width:1060,height:640},hasTouch:mobile,isMobile:mobile})
+ p.setDefaultTimeout(8000)
  const errors=[]
  p.on('pageerror',e=>errors.push(e.message))
  const press=id=>p.locator('#'+id)[mobile?'tap':'click']()
@@ -10,10 +11,22 @@ async function play(b,mobile){
   if(mobile){
    for(const [type,x,y] of [['touchStart',215,355],['touchMove',215-left,355+down],['touchEnd',0,0]])
     await touch.send('Input.dispatchTouchEvent',{type,touchPoints:x?[{x,y}]:[]})
+   // Let Chromium finish the swipe before the next, separate tap.
+   await p.waitForTimeout(650)
   }else{
    await p.mouse.move(530,320);await p.mouse.down({button:'middle'})
    await p.mouse.move(530-left,320+down);await p.mouse.up({button:'middle'})
   }
+ }
+ async function afterSwipe(id){
+  await press(id)
+  if(!mobile)return
+  // A fast synthetic swipe can suppress the next click. Retry once only
+  // when nothing happened and the same action is still available.
+  await p.waitForTimeout(220)
+  if(id==='feed'&&await p.evaluate(()=>!companion.pets.length&&animalTarget()?.id==='squirrel:0'&&
+    !$('feed').hidden&&$('feedLabel').textContent==='Feed squirrel'))await press('feed')
+  if(id==='help'&&!await p.evaluate(()=>dialog.open))await press('help')
  }
  const reload=async()=>{await p.reload();await p.waitForFunction(()=>ready)}
  // Fresh test context. Pick the island, not the animals, camera or food.
@@ -43,13 +56,13 @@ async function play(b,mobile){
  await look(mobile?89:207)
  await p.waitForFunction(()=>animalTarget()?.id==='squirrel:0'&&$('feedLabel').textContent==='Feed squirrel',null,{timeout:5000})
  assert.match(await p.locator('#offer').innerText(),/1 berry/)
- await press('feed')
+ await afterSwipe('feed')
  await p.waitForFunction(()=>companion.pets[0]?.id==='squirrel:0',null,{timeout:5000})
  assert.match(await p.locator('#pouch').innerText(),/1 berry.*2 mushrooms/)
  await p.waitForFunction(()=>!companion.pets[0].walk&&companion.pets[0].model.position.distanceTo(camera.position)<3)
  // Turn towards the pet in the left resting slot.
  await look(mobile?58:117,mobile?25:50)
- await press('help');await press('journalBtn')
+ await afterSwipe('help');await press('journalBtn')
  await p.waitForFunction(()=>$('subject').textContent.startsWith('Squirrel'),null,{timeout:5000})
  await press('shoot')
  assert.match(await p.locator('#cue').innerText(),/Bonus photo/)
