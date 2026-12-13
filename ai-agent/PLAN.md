@@ -1,5 +1,16 @@
 # Matter Meadows development plan
 
+## Moonbloom · isolated space experiment
+
+Goal: a child can turn a barren moon green with a few taps or strokes, discover how water spreads and meet a tiny visitor. This is a stand-alone 2D garden, not a replacement for the 3D island.
+
+- [x] Start from `dot` at `611f04d`. Keep play, art and saves inside a separate entry point; no dependencies on island scripts or hosted services.
+- [x] Ship the playable loop: sculpt a trail, flood connected craters, plant, shine light, bloom, replay. Let one Undo restore a whole stroke or a newly reset garden.
+- [x] Verify real pointer and keyboard input, mobile layouts, reload, damaged/unavailable storage and save isolation. See STATUS.md.
+- [ ] On a physical phone, check whether new players discover the drag shortcut and can tell connected craters from separated ones. Keep the four tools unless evidence suggests a change.
+
+Keep the experiment on its own branch. For a separate playtest copy only `space/`; the original root entry is deliberately untouched.
+
 **Goal:** A young player can draw a fort, fix a mistake and go inside without reading a manual, collecting materials or choosing a ready-made object. Treat this as a design goal, not an age-tested claim.
 
 ## Design rules

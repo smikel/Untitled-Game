@@ -1,5 +1,9 @@
 # Matter Meadows
 
+**Space experiment: [Play Moonbloom](./space/index.html).** Open `space/index.html` directly or visit `/space/` on your local server. This little moon garden has its own save, separate from the islands. It runs offline with just the three files in `space/`.
+
+Drag to dig a trail of craters, tap one to flood the connected trail, drag to sow the pools, then tap a sprout to shine sunlight on its neighbours. Grow all seven flowers to meet a visitor. The next tool lights up for you. Right-click an empty crater to refill it, or undo an entire stroke. Keyboard: Tab between patches and buttons, Enter or Space to use them, 1–4 to select an available tool, Ctrl/Cmd+Z to undo. **Grow another moon** rotates the flower colours; Undo restores the completed garden during this session.
+
 Draw an island with your finger or mouse, then walk through what you made. Each stroke changes the ground itself. Cut into a wall, smooth a corner or remove a support and watch the loose matter fall.
 
 ## Run locally

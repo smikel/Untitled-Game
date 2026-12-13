@@ -1,5 +1,11 @@
 # Matter Meadows status
 
+## Moonbloom · space experiment
+
+- `space/index.html` is a buildless, seven-patch moon garden. It uses local SVG artwork and its own `matter-moonbloom-v1` storage key. No island or panda scripts, IndexedDB or network requests. Undo holds up to 32 strokes in memory; closing the page keeps the garden but not undo history.
+- Run `node tests/moonbloom.cjs` with Playwright and Chromium (optional `CHROMIUM_PATH` and `MOON_URL`). Passed in Chromium with mouse/keyboard at 1366×768 and emulated touch at 320×568, 390×844, 568×320 and 844×390. Covers 44px minimum targets, multi-patch sweeps, isolated and connected flooding, planting, sunlight, victory, replay, undo, reload, storage errors and save access checks.
+- Also inspected the animated game on desktop and phone layouts. Not verified on a physical phone or by a child. The original 3D island files have not changed; its unrelated tests were not repeated for this stand-alone experiment.
+
 ## On the dot branch
 
 - **Draw and Walk.** Left mouse removes and right adds in both views. Middle drag or Space-drag pans in Draw. Touch and pen keep Add, Remove and Undo. Touch uses the thumb pad to walk and its outer edge to sprint. Camera and Stretch keep their own controls.
