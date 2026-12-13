@@ -13,6 +13,14 @@ function createDrawing(){
  let active=true,zoom=1,scale,frame=0,path=null,pan=null
  const points=new Map()
  const radius=.625,layer=3 // radius in metres, layer in quarter-metre samples
+ // Draw is an overhead surface tool. Measure from each original column,
+ // not a moving camera position, so panning cannot reset excavation depth.
+ function drawFloor(x,z){
+  const i=index(x,0,z)
+  let ground=0
+  while(ground<64&&baseSample(i+ground*Y)[0]>0)ground++
+  return ground-24 // six metres below the original continuous ground
+ }
 
  function resize(){
   scale=Math.max(10/innerHeight,8/innerWidth)*zoom
@@ -49,7 +57,7 @@ function createDrawing(){
    if(Math.hypot(camera.position.x-focus.x,camera.position.z-focus.z)>4)
     recenter(camera.position.x,camera.position.z)
   }else enterMeadow(focus.x,focus.z+(innerWidth<innerHeight?3.65:2.75))
-  refreshLight();hint();draw()
+  clearNotice();refreshLight();hint();meters();draw()
  }
  function cast(e){
   pen.set(e.clientX/innerWidth*2-1,1-e.clientY/innerHeight*2)
@@ -81,7 +89,10 @@ function createDrawing(){
    const t=length2?clamp(((x-x0)*dx+(z-z0)*dz)/length2,0,1):0
    const edge=r-Math.hypot(x-x0-dx*t,z-z0-dz*t)
    if(edge< -1)continue
-   for(let y=Math.max(bottom-1,floorY+2);y<=Math.min(top+1,H-3);y++){
+   const floor=path.add?floorY+2:drawFloor(x,z)
+   if(!path.add&&edge>0&&bottom<floor)path.limited=true
+   if(!path.add&&path.y<=floor)continue
+   for(let y=Math.max(bottom-1,floor);y<=Math.min(top+1,H-3);y++){
     const i=index(x,y,z),before=valueAt(i)
     const d=Math.min(edge,top-y,y-bottom)
     const after=path.add?Math.max(before,encode(d)):Math.min(before,encode(-d))
@@ -107,6 +118,7 @@ function createDrawing(){
   const previous=path
   path=null;ring.visible=false
   if(frame){cancelAnimationFrame(frame);frame=0}
+  if(previous.limited)notice('Draw limit · Walk closer to dig deeper')
   if(stroke.size){
    $('hint').hidden=true
    if(Math.abs(previous.y/4-focus.y)>7)recenter(previous.last.x,previous.last.z)
@@ -126,14 +138,15 @@ function createDrawing(){
  function down(e){
   if(!points.size){finish();advanceFall(true)}
   points.set(e.pointerId,e)
-  if(points.size>1||e.button!==0){
+  if(points.size>1||e.button===1||(e.pointerType==='mouse'&&keys.has(' '))){
    stop();ring.visible=false;pan=fingers();draw()
    return
   }
+  if(e.button!==0&&e.button!==2)return
   const point=hit(e)
   if(!point)return
   const y=Math.round(point.y*4)
-  path={last:point,y,add:selected===2,started:false,x:e.clientX,z:e.clientY}
+  path={last:point,y,add:brushAction(e)===2,started:false,x:e.clientX,z:e.clientY}
   mark(point,path.add)
   // Wait through the first few pixels of a touch. Two-finger navigation
   // should never stamp a dot or consume an undo slot.
@@ -143,7 +156,7 @@ function createDrawing(){
  function move(e){
   if(!points.has(e.pointerId)){
    if(!points.size&&e.pointerType==='mouse'){
-    mark(hit(e),selected===2);draw()
+    mark(hit(e),true);draw()
    }
    return
   }

@@ -47,7 +47,10 @@ await p.keyboard.press('z')
 const shaft=await p.evaluate(()=>{
  const probe=new THREE.Raycaster(new THREE.Vector3(64,14,70),new THREE.Vector3(0,-1,0))
  const waterHits=probe.intersectObject(ocean).length
+ // Follow the shaft as it opens. The Walk brush can no longer edit
+ // underground samples from a stationary viewpoint on the surface.
  for(let y=6;y>=-12;y--){
+  bodyY=y+1.55;camera.position.y=bodyY
   brush.visible=true;brush.position.set(64,y,70);button=0;sculpt()
  }
  finish()

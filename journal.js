@@ -1,7 +1,8 @@
 // An optional, local-only wildlife challenge. A frame is taken from the
 // game's WebGL canvas. No device camera, screen capture or upload is used.
 const photos=(()=>{
- const species=['Rabbit','Fox','Chick']
+ const species=animalNames.map(name=>name[0].toUpperCase()+name.slice(1))
+ const total=species.length,maxStars=3*total
  const storageKey='matter-meadows-wildlife-v1'
  const plateWidth=480
  const el=id=>document.getElementById(id)
@@ -9,15 +10,16 @@ const photos=(()=>{
  const found=()=>best.filter(Boolean).length
  const stars=n=>'★'.repeat(n)+'☆'.repeat(3-n)
  function tally(){
-  el('found').textContent=el('tally').textContent=found()+'/3'
+  el('found').textContent=el('tally').textContent=found()+'/'+total
  }
  function load(){
-  best=Array(3).fill(null)
+  best=Array(total).fill(null)
   temporary=!db
   try{
    const record=db&&JSON.parse(localStorage.getItem(storageKey))
    if(record?.seed===seed&&Array.isArray(record.best)){
-    for(const [i,photo] of record.best.slice(0,3).entries()){
+    // Albums made before penguins and sheep keep their original slots.
+    for(const [i,photo] of record.best.slice(0,total).entries()){
      if([1,2,3].includes(photo?.score)&&typeof photo.url==='string'&&
         photo.url.startsWith('data:image/jpeg;base64,'))best[i]=photo
     }
@@ -105,7 +107,7 @@ const photos=(()=>{
   if(performance.now()<messageUntil)return
   el('subject').textContent=target?
    species[target.id]+'  ·  '+stars(target.score)+'  ·  '+target.distance.toFixed(1)+' m':
-   'Find a rabbit, fox or chick'
+   found()<total?'Find a '+animalNames[best.indexOf(null)]:'Frame an animal'
   el('cue').textContent=!target?'Drag to aim · Frame an animal within 10 m':
    target.distance>4.5?'Move closer for more stars':
    target.score<3?'Centre the animal for three stars':'Perfect framing · Click or press Enter'
@@ -138,12 +140,12 @@ const photos=(()=>{
    el('finder').animate([{backgroundColor:'#fff9'},{backgroundColor:'transparent'}],220)
   }
   note(species[id]+'  ·  '+stars(score),temporary?'Photo kept for this session':
-   found()===3?'All three found! Press J for your journal':'Added to journal  ·  '+found()+' of 3 found')
+   found()===total?'All '+total+' found! Open your album':'Added to journal  ·  '+found()+' of '+total+' found')
  }
  function renderAlbum(){
   const score=best.reduce((sum,photo)=>sum+(photo?.score||0),0)
-  el('goal').textContent=(score===9?'Golden lens':found()===3?'All three found!':
-   'Find all three animals')+'  ·  '+score+'/9 stars'
+  el('goal').textContent=(score===maxStars?'Golden lens':found()===total?'All '+total+' found!':
+   'Find all '+total+' animals')+'  ·  '+score+'/'+maxStars+' stars'
   el('photoStorage').textContent=temporary?'Session only. Download the photos you want to keep.':
    'Best shots stay in this browser until you replace the island.'
   const plates=el('plates')

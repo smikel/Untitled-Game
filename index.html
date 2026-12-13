@@ -22,20 +22,29 @@ nav{display:flex;gap:9px;pointer-events:auto}
 nav button,footer,#hint,dialog,#resources,#saveAlert{background:var(--paper);box-shadow:var(--shadow);border:1px solid var(--rim)}
 #help svg{stroke-width:4.5}
 #help,#done{width:46px;border-radius:50%;padding:0}
-body:not(.walking) .walkOnly,.walking .drawOnly,body:not(.walking) #resources,body:not(.walking) #pad{display:none}
+body:not(.walking) .walkOnly,.walking .drawOnly,body:not(.walking) #pad{display:none}
 footer,#hint,#aim{left:50%;transform:translateX(-50%)}
 footer{bottom:var(--bottom);display:flex;gap:4px;padding:6px;border-radius:24px}
 footer button{min-width:96px;min-height:56px;border-radius:18px;background:transparent;font-size:17px;padding:8px 19px}
 footer svg{stroke-width:3;width:25px;height:25px}
+.mouse #remove{order:-1}
+.mouseKey{display:none}
+.mouse .mouseKey{display:inline-block;padding:2px 6px;font:700 11px system-ui;border:1px solid currentColor;border-radius:6px;opacity:.8}
+#notice{position:absolute;bottom:calc(var(--bottom) + 84px);left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;border-radius:18px;padding:10px 16px;width:max-content;max-width:94%;text-align:center;pointer-events:none}
+#notice:not([hidden])~#hint{display:none}
+#eat{pointer-events:auto;width:100%;margin-top:8px;color:white;background:#117654;font-size:14px;padding:7px}
+#eat .mouseKey{font-size:12px}
+.stretching #eat{display:none}
+@media(pointer:coarse){.walking #notice{bottom:calc(var(--bottom) + 77px);left:auto;right:12px;max-width:calc(100% - 140px);transform:none;font-size:13px}}
 #add[aria-pressed=true]{background:#117654;color:#fff}
 #remove[aria-pressed=true]{background:#bd432f;color:#fff}
 #undo{margin-left:5px;position:relative}
 #undo::before{content:"";width:1px;height:60%;background:#97a79c;position:absolute;left:-4px}
 #hint{bottom:calc(var(--bottom) + 84px);font-size:14px;padding:8px 15px;border-radius:24px;text-align:center;width:max-content;max-width:calc(100% - 28px);pointer-events:none}
 #aim{top:50%;transform:translate(-50%,-50%);font-size:25px;color:white;text-shadow:0 1px 3px #000;pointer-events:none}
-#saveAlert{top:72px;left:15px;padding:7px 11px;border-radius:12px;pointer-events:none}
-#resources{top:80px;left:15px;border-radius:14px;padding:10px 13px;width:178px;pointer-events:none;font-size:12px}
-#resources output{float:right}
+#saveAlert{top:72px;right:15px;padding:7px 11px;border-radius:12px;pointer-events:none}
+#resources{top:max(73px,calc(env(safe-area-inset-top) + 59px));left:max(15px,env(safe-area-inset-left));border-radius:14px;padding:9px 12px;width:168px;pointer-events:auto;font-size:12px}
+#resources output{float:right;font-variant-numeric:tabular-nums}
 progress{display:block;width:100%;height:8px;margin:5px 0 8px;accent-color:#cf7216}
 #energy{accent-color:#117654;margin-bottom:0}
 #pad{bottom:calc(var(--bottom) + 98px);left:max(20px,env(safe-area-inset-left));width:100px;height:100px;border-radius:50%;display:grid;place-items:center;background:#173f3a60;border:2px solid #fff9;touch-action:none}
@@ -44,7 +53,7 @@ progress{display:block;width:100%;height:8px;margin:5px 0 8px;accent-color:#cf72
 @media(pointer:coarse){
  .walking:not(.stretching) #hint{display:none}
  .walking.stretching #hint{top:77px;bottom:auto}
- .walking.stretching #resources:not([hidden])~#hint{top:187px}
+ .walking.stretching #resources:not([hidden])~#hint{top:171px}
 }
 dialog{width:min(410px,94vw);max-height:90dvh;color:var(--ink);padding:18px 20px;border-radius:26px;overscroll-behavior:contain}
 dialog::backdrop{background:#102f365c}
@@ -68,6 +77,7 @@ details button{font-size:13px;margin:3px 0;padding:8px 12px}
 @media(max-width:540px){
  footer{width:min(350px,calc(100% - 24px))}
  footer button{flex:1;min-width:0;padding:5px 0;font-size:14px;gap:2px;flex-direction:column}
+ .mouse footer svg{display:none}
  #hint{font-size:13px}
 }
 @media(max-height:510px){
@@ -90,7 +100,7 @@ details button{font-size:13px;margin:3px 0;padding:8px 12px}
 #photoTools{display:flex;gap:4px;bottom:4%;pointer-events:auto;padding:6px}
 #shoot{background:#fff2c9;color:#153e44}
 #photoTools button{padding:11px 15px}
-body.framing :is(header,footer,#resources,#aim,#hint,#call,#pad,#saveAlert){display:none!important}
+body.framing :is(header,footer,#resources,#aim,#hint,#notice,#call,#pad,#saveAlert){display:none!important}
 body.framing canvas{cursor:grab}
 body.framing canvas:active{cursor:grabbing}
 dialog h2{margin:0}
@@ -122,8 +132,9 @@ dialog.album{padding:15px}#plates{grid-template-columns:1fr}#plates figure{displ
  </nav>
 </header>
 <div id="resources" hidden>
- <label for="mass">Matter</label><output id="amount"></output><progress id="mass" max="100" value="50"></progress>
+ <div><label for="mass">Matter</label><output id="amount"></output><progress id="mass" max="100" value="50"></progress></div>
  <label for="energy">Stamina</label><output id="points"></output><progress id="energy" max="100" value="100"></progress>
+ <button id="eat" hidden><span id="eatLabel">Eat</span><span class="mouseKey" aria-hidden="true">G</span></button>
 </div>
 <div id="saveAlert" role="status" hidden></div>
 <div id="pad" aria-label="Drag to walk"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v20M2 12h20M9 5l3-3 3 3M5 9l-3 3 3 3m14-6 3 3-3 3M9 19l3 3 3-3"/></svg></span></div>
@@ -133,13 +144,14 @@ dialog.album{padding:15px}#plates{grid-template-columns:1fr}#plates figure{displ
  <div id="photoTools"><button id="back">Back</button><button id="shoot">Take photo</button><button id="albumBtn">Album <span id="tally"></span></button></div>
 </div>
 <div id="aim" hidden>+</div>
+<div id="notice" role="status" hidden></div>
 <div id="hint" role="status">Making your meadow…</div>
 <footer aria-label="Draw tools">
  <button id="add" aria-pressed="true">
-  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16M4 12h16"/></svg>Add
+  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16M4 12h16"/></svg>Add <span class="mouseKey" aria-hidden="true">Right</span>
  </button>
  <button id="remove" aria-pressed="false">
-  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16"/></svg>Remove
+  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16"/></svg>Remove <span class="mouseKey" aria-hidden="true">Left</span>
  </button>
  <button id="undo" disabled>
   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 4-6 6 6 6M3 10h11a6 6 0 0 1 0 12h-3"/></svg>
@@ -155,15 +167,15 @@ dialog.album{padding:15px}#plates{grid-template-columns:1fr}#plates figure{displ
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12h20M7 7l-5 5 5 5M17 7l5 5-5 5"/></svg>Stretch
    </button>
    <button id="home">Back home</button>
-   <button id="journalBtn" disabled>Camera <span id="found">0/3</span></button>
+   <button id="journalBtn" disabled>Camera <span id="found">0/5</span></button>
    <button id="journalOpen">Photo album</button>
   </div>
   <details id="instructions">
    <summary>How to play</summary>
-   <p>Draw a line to raise the ground. Trace over the top to grow a wall. Use Remove to cut a layer away. Undo fixes one whole stroke.</p>
-   <p>Move the view with two fingers or the right mouse button. Pinch or scroll to zoom. Walk lets you explore on foot. Choose Draw to come back.</p>
+   <p>Left-click to remove and right-click to add in both Draw and Walk. On touch, pick Add or Remove, then tap or drag. Trace over the top to grow a wall. Undo fixes one whole stroke.</p>
+   <p>Draw can dig 6 m below the original ground. In Walk, dig within 6 m of you. Move the view with two fingers, a middle drag or Space and drag. Pinch or scroll to zoom. Walk lets you explore on foot. Choose Draw to come back.</p>
    <p>Stretch (V) joins two solid spots with a strip of your material. Pick points 1–12 m apart and keep the rise at or below half the distance. Scroll to change the width. Pick Add or Remove to finish.</p>
-   <p>Camera (P) takes pictures of the island. Drag to aim. Find a rabbit, fox and chick, then open your album (J).</p>
+   <p>Camera (P) takes pictures of the island. Drag to aim. Look for rabbits, foxes, chicks, penguins and sheep, then open your album (J).</p>
   </details>
   <details class="walkOnly" id="advanced">
    <summary>Walking tools</summary>
@@ -175,8 +187,8 @@ dialog.album{padding:15px}#plates{grid-template-columns:1fr}#plates figure{displ
    <button id="limited" aria-pressed="false">Resource limits: off</button>
    <p id="flight"></p>
    <p>Drag the pad to walk and the scene to look. Tap to sculpt. On a keyboard use WASD, F for mouse look, Esc to release, Shift to sprint, C to duck, Space to jump. Double-tap Space to fly. Space rises, Shift descends, E speeds up. H returns home.</p>
-   <p>Hold the mouse button to sculpt. Right adds. B toggles vertical or surface growth, Q smooths, R changes shape, 1–8 pick materials. Scroll for width. Alt snaps. Z undoes.</p>
-   <p>Optional resource limits in Walk: dig for matter and rest for stamina. G restores stamina from a nearby animal. Draw is always free.</p>
+   <p>Hold left to remove, right to add. B toggles vertical or surface growth, Q smooths, R changes shape, 1–8 pick materials. Scroll for width. Alt snaps. Z undoes.</p>
+   <p>Sprint or jump to spend stamina. Push the thumb pad to its edge to sprint. Face an animal within 6 m and press G or tap Eat to recover up to 35 stamina. Rest also works. Only resource limits make low stamina slow you down or require digging for matter.</p>
   </details>
   <details id="islandSettings">
    <summary>Island</summary>

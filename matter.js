@@ -90,7 +90,9 @@ let ocean
 const terrainMat=new T.MeshLambertMaterial({vertexColors:true,flatShading:true,side:T.DoubleSide})
 const rgb=palette.map(c=>new T.Color(c).toArray())
 const chunks=new Map(),dirty=new Set()
+let meshVersion=0
 function rebuild(key){
+ meshVersion++
  const [x,y,z]=key.split(',').map(Number)
  const old=chunks.get(key)
  if(old){scene.remove(old);old.geometry.dispose();chunks.delete(key)}
@@ -147,7 +149,7 @@ function stream(){
  }
  for(const key of loaded)if(!keep.has(key)){
   const m=chunks.get(key)
-  if(m){scene.remove(m);m.geometry.dispose();chunks.delete(key)}
+  if(m){scene.remove(m);m.geometry.dispose();chunks.delete(key);meshVersion++}
   loaded.delete(key)
  }
  if(queue.length&&!scheduled){scheduled=true;requestAnimationFrame(drain)}
@@ -161,14 +163,19 @@ let reserve=50*volumeUnit,strokeBalance=null
 let stamina=100,recoverAfter=0,exhausted=false
 function meters(){
  const volume=reserve/volumeUnit
- $('mass').max=Math.max(100,Math.ceil(volume/100)*100)
- $('mass').value=volume
- $('amount').textContent=volume.toFixed(2)+' m³'
+ const free=!metered()
+ $('mass').max=free?100:Math.max(100,Math.ceil(volume/100)*100)
+ $('mass').value=free?100:volume
+ $('amount').textContent=free?'∞ Free':volume.toFixed(2)+' m³'
+ $('mass').setAttribute('aria-valuetext',free?'Unlimited':$('amount').textContent)
  $('energy').value=stamina
- $('points').textContent=Math.ceil(stamina)+'%'
+ $('points').textContent=Math.floor(stamina)+'%'
+ $('resources').hidden=false
+ $('eat').hidden=stamina>=100||stretch.active||photos.active||drawing.active
 }
 function spend(cost){
- if(!metered())return
+ if(drawing.active||photos.active)return
+ if(stamina>=100)clearNotice()
  stamina=Math.max(0,stamina-cost)
  recoverAfter=performance.now()+1500
  if(!stamina)exhausted=true
@@ -177,7 +184,7 @@ setInterval(()=>{
  if(!ready||document.hidden||dialog.open)return
  if(performance.now()>recoverAfter)stamina=Math.min(100,stamina+.5)
  if(stamina>=15)exhausted=false
- meters()
+ meters();updateFoodAction()
 },100)
 let db,seed,initial,original,ready=false
 const changed=new Map(),pending=new Set(),undo=[],stroke=new Map()
@@ -282,36 +289,53 @@ async function start(){
 
  ready=true;photos.load();meters();save();drawing.home();home(true)
  for(const id of ['view','help','stretch'])$(id).disabled=false
- hint()
+ updateSelection();hint()
 }
 const names=['Grass','Earth','Stone','Sand','Pine','Wood','Gold','Lilac']
 const shapes=['Sphere','Cube','Cylinder']
 let material=3,shape=0,radius=1,button=null,yaw=0,pitch=0
 let vertical=true,column=null,selected=2,limits=false
 const metered=()=>limits&&!drawing.active
+// Mouse actions never depend on the touch toolbar. Switch the legends when
+// a hybrid device goes from a fingertip or pen to a physical mouse.
+const brushAction=e=>e.pointerType==='mouse'?e.button:selected
+let mouse=matchMedia('(pointer: fine)').matches
+document.body.classList.toggle('mouse',mouse)
+document.addEventListener('pointerdown',e=>{
+ const wasMouse=mouse
+ mouse=e.pointerType==='mouse'
+ if(mouse===wasMouse)return
+ document.body.classList.toggle('mouse',mouse)
+ updateSelection()
+ if(ready&&!stretch.active&&!photos.active)hint()
+},true)
 function hint(){
  $('hint').hidden=false
- $('hint').textContent=drawing.active?
+ if(mouse){
+  $('hint').textContent=drawing.active?'Left removes · Right adds · Middle drag moves':'WASD to walk · F to look · Left removes · Right adds'
+ }else $('hint').textContent=drawing.active?
   selected===2?'Drag to draw. Trace again to grow.':'Drag to take a layer away.':
-  'WASD to walk · F to look · Tap to sculpt'
+  'Drag to look · Tap to sculpt'
 }
-function updateSelection(){
- $('add').setAttribute('aria-pressed',selected===2&&!stretch.active)
- $('remove').setAttribute('aria-pressed',selected===0&&!stretch.active)
+function updateSelection(pressed=null){
+ const current=mouse?pressed:selected
+ $('add').setAttribute('aria-pressed',current===2&&!stretch.active)
+ $('remove').setAttribute('aria-pressed',current===0&&!stretch.active)
 }
 function choose(action){
  drawing.release();finish();stretch.leave()
  selected=action;updateSelection();hint();draw()
+ if(mouse)$('hint').textContent=action===2?'Right-click or drag to add':'Left-click or drag to remove'
 }
 $('add').onclick=()=>choose(2)
 $('remove').onclick=()=>choose(0)
+$('eat').onclick=eatNearby
 $('limited').onclick=()=>{
  limits=!limits
  if(!limits){stamina=100;exhausted=false}
  $('limited').setAttribute('aria-pressed',limits)
  $('limited').textContent='Resource limits: '+(limits?'on':'off')
- $('resources').hidden=!limits
- meters();draw()
+ clearNotice();meters();draw()
 }
 $('axis').onclick=()=>{
  finish();stretch.leave()
@@ -409,9 +433,15 @@ function change(i,d,m){
  writeSample(i,d,m);storeChange(i)
 }
 // Addition advances 10 cm per pulse. A tap gets one pulse before repeat.
-const addStep=.10,addPeriod=400,eyeClearance=1.5
+const addStep=.10,addPeriod=400,eyeClearance=1.5,digReach=6
+const tooFar='Move closer · Dig within '+digReach+' m'
 function sculpt(){
- if(!ready||button===null||!brush.visible)return
+ if(!ready||button===null)return
+ const cutting=button===0||keys.has('q')
+ if(cutting&&(!brush.visible||camera.position.distanceTo(brush.position)>digReach)){
+  notice(tooFar);return
+ }
+ if(!brush.visible)return
  if(column){
   if(column.tip.y>=(H-3)/4)return
   column.tip.y=Math.min((H-3)/4,column.tip.y+addStep)
@@ -419,15 +449,19 @@ function sculpt(){
  }
  const [a,b,c]=brush.position.clone().multiplyScalar(4).toArray(),r=radius*4
  const smooth=keys.has('q'),editsToApply=[]
- let cost=0
+ let cost=0,clipped=false
  for(let z=Math.max(low+2,Math.floor(c-r-1));z<=Math.min(high-3,c+r+1);z++)
   for(let y=Math.max(floorY+2,Math.floor(b-r-2));y<=Math.min(H-3,b+r+1);y++)
    for(let x=Math.max(low+2,Math.floor(a-r-1));x<=Math.min(high-3,a+r+1);x++){
     const u=x-a,v=column?y-clamp(y,column.bottom,b):y-b,w=z-c
     const dist=shape===0?Math.hypot(u,v,w):shape===1?Math.max(Math.abs(u),Math.abs(v),Math.abs(w)):Math.max(Math.hypot(u,w),Math.abs(v))
+    // Checking only the centre lets a big brush reach past the limit.
+    // Clip actual density changes before refunding matter or tracking undo.
+    const outOfReach=cutting&&Math.hypot(x/4-camera.position.x,y/4-camera.position.y,z/4-camera.position.z)>digReach
     const i=index(x,y,z),old=valueAt(i)
     if(smooth){
      if(dist>r)continue
+     if(outOfReach){clipped=true;continue}
      const mean=offset.reduce((sum,k)=>sum+valueAt(i+k)+valueAt(i-k),0)/6
      editsToApply.push([i,Math.round(mean),materialAt(i)])
     }else{
@@ -441,11 +475,13 @@ function sculpt(){
      const fill=column?encode(Math.min(r-dist,b-y)):Math.min(old+encode(addStep*4),encode(r-dist))
      const d=add?Math.max(old,fill):Math.min(old,encode(dist-r))
      if(d!==old){
+      if(outOfReach){clipped=true;continue}
       cost+=clamp(d,-18,18)-clamp(old,-18,18)
       editsToApply.push([i,d,add&&d>0?material:materialAt(i)])
      }
     }
    }
+ if(clipped)notice('Edge of reach · Move closer to dig farther')
  applySculptEdits(editsToApply,cost)
 }
 function applySculptEdits(editsToApply,cost){
@@ -462,7 +498,7 @@ function applySculptEdits(editsToApply,cost){
  }
  for(const edit of editsToApply)change(...edit)
  if(dirty.size){
-  rebuildDirty();status('Sculpting…');draw();wake()
+  rebuildDirty();recoverPlayer();status('Sculpting…');draw();wake()
  }
 }
 function rebuildDirty(){
@@ -494,7 +530,7 @@ $('undo').onclick=()=>{
  if(!last)return
  reserve=last.balance;meters()
  for(const [i,[d,m]] of last.samples){writeSample(i,d,m);storeChange(i)}
- rebuildDirty();refreshLight();save();draw();wake()
+ rebuildDirty();recoverPlayer();refreshLight();save();draw();wake()
 }
 function locate(e){
  if(document.pointerLockElement)cursor.set(0,0)
@@ -505,7 +541,7 @@ canvas.onpointerleave=()=>drawing.leave()
 let touch=null,aimStart=null
 function beginBrush(e){
  finish();advanceFall(true);locate(e)
- button=e.button===2?2:selected;target()
+ button=brushAction(e);target()
  if(button===2&&vertical&&!keys.has('q')&&brush.visible){
   column={tip:brush.position.clone(),bottom:brush.position.y*4}
  }
@@ -525,6 +561,7 @@ canvas.onpointerdown=e=>{
  if(stretch.active){
   finish();advanceFall(true);locate(e);target();stretch.pick(e.button);return
  }
+ if(mouse&&!keys.has(' '))updateSelection(e.button)
  if(drawing.active){drawing.down(e);return}
  if(e.button!==0&&e.button!==2)return
  if(e.pointerType==='touch'){
@@ -549,6 +586,7 @@ canvas.onpointermove=e=>{
  locate(e);draw()
 }
 onpointerup=onpointercancel=e=>{
+ if(mouse)updateSelection()
  if(aimStart?.id===e.pointerId)aimStart=null
  if(photos.active)return photos.up(e)
  if(drawing.active&&!stretch.active)return drawing.up(e)
@@ -612,6 +650,73 @@ const eye=1.55
 let ducked=false,duckUntil=0
 const footprint=[[.11,0],[-.11,0],[0,.11],[0,-.11]]
 const viewHeight=()=>bodyY-(ducked?.58:0)
+// Keep a small clear ball around the lens. The terrain's Surface Nets mesh
+// rounds corners differently from the field used by the body collider.
+// Only inspect triangles touching the current quarter-metre cell; reuse
+// that shortlist across physics substeps and camera rotations.
+const lensRadius=.045
+const lensBlocked=(()=>{
+ const point=new T.Vector3(),nearest=new T.Vector3(),tri=new T.Triangle()
+ let cell=null,version=-1
+ const nearby=[]
+ function collect(x,y,z){
+  nearby.length=0
+  const minX=x/4-lensRadius,maxX=(x+1)/4+lensRadius
+  const minY=y/4-lensRadius,maxY=(y+1)/4+lensRadius
+  const minZ=z/4-lensRadius,maxZ=(z+1)/4+lensRadius
+  // Edge ownership can put a face one sample outside its chunk.
+  for(let u=(x-2)>>4;u<=(x+2)>>4;u++)
+   for(let v=(y-2)>>4;v<=(y+2)>>4;v++)
+    for(let w=(z-2)>>4;w<=(z+2)>>4;w++){
+     const a=chunks.get(u+','+v+','+w)?.geometry.attributes.position.array
+     if(!a)continue
+     for(let i=0;i<a.length;i+=9){
+      if(Math.min(a[i],a[i+3],a[i+6])>maxX||Math.max(a[i],a[i+3],a[i+6])<minX||
+       Math.min(a[i+1],a[i+4],a[i+7])>maxY||Math.max(a[i+1],a[i+4],a[i+7])<minY||
+       Math.min(a[i+2],a[i+5],a[i+8])>maxZ||Math.max(a[i+2],a[i+5],a[i+8])<minZ)continue
+      nearby.push([a,i])
+     }
+    }
+ }
+ return (x,y,z)=>{
+  if(solid(x,y,z))return true
+  const u=Math.floor(x*4),v=Math.floor(y*4),w=Math.floor(z*4)
+  const key=index(u,v,w)
+  if(cell!==key||version!==meshVersion){
+   collect(u,v,w);cell=key;version=meshVersion
+  }
+  point.set(x,y,z)
+  for(const [a,i] of nearby){
+   tri.a.fromArray(a,i);tri.b.fromArray(a,i+3);tri.c.fromArray(a,i+6)
+   tri.closestPointToPoint(point,nearest)
+   if(nearest.distanceToSquared(point)<lensRadius*lensRadius)return true
+  }
+  return false
+ }
+})()
+// A low overhang can catch the smoothed camera after the body has already
+// ducked. Shorten only the unsafe part of that smoothing offset.
+function clearViewHeight(p){
+ const goal=viewHeight()
+ if(Math.abs(p.y-goal)<.002)return goal
+ if(!lensBlocked(p.x,p.y,p.z))return p.y
+ let clear=goal,blocked=p.y
+ for(let n=0;n<7;n++){
+  const mid=(clear+blocked)*.5
+  if(lensBlocked(p.x,mid,p.z))blocked=mid
+  else clear=mid
+ }
+ return clear
+}
+// Undo or a collapsing roof can restore matter around a stationary player.
+function recoverPlayer(){
+ if(drawing.active)return
+ const p=camera.position
+ if(blocked(p.x,bodyY,p.z)){
+  while(bodyY<H/4+2&&blocked(p.x,bodyY,p.z))bodyY+=.125
+  p.y=viewHeight();velocity=0
+ }else p.y=clearViewHeight(p)
+}
 function blocked(x,y,z,compact=ducked){
  for(let n=0;n<=8;n++){
   const h=y-eye+n*(compact?.135:.21)
@@ -621,7 +726,7 @@ function blocked(x,y,z,compact=ducked){
    if(solid(x+dx*taper,h,z+dz*taper))return true
   }
  }
- return false
+ return lensBlocked(x,y-(compact?.58:0),z)
 }
 // When a lip catches one shoulder, look just to either side for clearance.
 // Move toward an opening at walking speed, never teleport across a wall.
@@ -655,7 +760,7 @@ function jump(){
   flying=!flying;grounded=false;velocity=0;lastSpace=-Infinity
  }else{
   lastSpace=now
-  if(grounded&&!flying&&stamina>=12){velocity=6.5;grounded=false;spend(12)}
+  if(grounded&&!flying&&(!metered()||stamina>=12)){velocity=6.5;grounded=false;spend(12)}
  }
  mode();wake()
 }
@@ -689,7 +794,7 @@ function physics(dt){
  const p=camera.position
  const dir=new T.Vector3(keys.has('d')-keys.has('a'),flying?keys.has(' ')-keys.has('shift'):0,keys.has('s')-keys.has('w'))
  dir.normalize().applyAxisAngle(new T.Vector3(0,1,0),yaw)
- const sprint=!flying&&keys.has('shift')&&!exhausted&&!ducked
+ const sprint=!flying&&(keys.has('shift')||padSprint)&&(!metered()||!exhausted)&&!ducked
  dir.multiplyScalar(dt*(padId===null?1:.55)*(flying?(keys.has('e')?22:9):ducked?2.8:sprint?7:4.5))
  duckUntil=Math.max(0,duckUntil-dt)
  if(keys.has('c'))ducked=true
@@ -730,7 +835,7 @@ function physics(dt){
  }
  if(!grounded)p.y+=bodyY-before
  p.y+=(viewHeight()-p.y)*(1-Math.exp(-dt*14))
- if(Math.abs(p.y-viewHeight())<.002)p.y=viewHeight()
+ p.y=clearViewHeight(p)
  if(bodyY<floorY/4)home()
 }
 function move(now){
@@ -758,12 +863,13 @@ onkeydown=e=>{
  }
  if(k==='v'){stretch.toggle();return}
  if(k==='escape'&&stretch.active){stretch.cancel();return}
+ if(k==='g'&&!stretch.active){eatNearby();return}
+ if(drawing.active&&k===' '){e.preventDefault();keys.add(k);return}
  if(drawing.active&&!['alt','z','h'].includes(k)&&!/^[1-8]$/.test(k))return
  if(k===' '||k==='alt'||k==='z')e.preventDefault()
  keys.add(k)
  if(k===' ')jump()
  wake()
- if(k==='g'&&metered())eatNearby()
  if(k==='f')$('look').click()
  if(k==='h')home()
  if(k==='b')$('axis').click()
@@ -774,10 +880,10 @@ onkeydown=e=>{
 }
 onkeyup=e=>{keys.delete(e.key.toLowerCase());if(e.key.toLowerCase()==='c')wake();draw()}
 const pad=$('pad')
-let padId=null
+let padId=null,padSprint=false
 function stopPad(){
  if(padId===null)return
- padId=null
+ padId=null;padSprint=false
  pad.firstElementChild.style.transform=''
  for(const k of ['w','a','s','d'])keys.delete(k)
 }
@@ -789,7 +895,9 @@ pad.onpointermove=e=>{
  if(e.pointerId!==padId)return
  const box=pad.getBoundingClientRect()
  const dx=e.clientX-box.left-box.width/2,dy=e.clientY-box.top-box.height/2
- const f=26/Math.max(26,Math.hypot(dx,dy))
+ const travel=Math.hypot(dx,dy)
+ padSprint=travel>=box.width*.44
+ const f=26/Math.max(26,travel)
  pad.firstElementChild.style.transform='translate('+dx*f+'px,'+dy*f+'px)'
  for(const [key,delta] of [['w',-dy],['s',dy],['a',-dx],['d',dx]]){
   if(delta>8)keys.add(key)
@@ -801,7 +909,7 @@ pad.onpointerup=pad.onpointercancel=pad.onlostpointercapture=e=>{
  if(e.pointerId===padId)stopPad()
 }
 function resetInput(){
- stopPad();keys.clear();aimStart=touch=null;drawing.release();photos.cancel();finish()
+ stopPad();keys.clear();aimStart=touch=null;drawing.release();photos.cancel();finish();updateSelection();clearNotice()
 }
 onblur=resetInput
 onpagehide=()=>{resetInput();advanceFall(true)}
@@ -812,6 +920,10 @@ onresize=()=>{
  camera.aspect=innerWidth/innerHeight
  // Keep the entrance in view on narrow portrait screens.
  camera.fov=70+clamp(1-camera.aspect,0,.6)*36
+ // All four near-plane corners must stay inside the clear ball, even
+ // when a phone is rotated or a wide monitor increases horizontal FOV.
+ const tangent=Math.tan(camera.fov*Math.PI/360)
+ camera.near=Math.min(.035,(lensRadius-.005)/Math.hypot(1,tangent,camera.aspect*tangent))
  camera.updateProjectionMatrix();draw()
 }
 onresize();updateBrush();start()

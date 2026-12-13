@@ -1,5 +1,7 @@
 // Wildlife is transient. Animals sample the edited field without modifying it.
 const animals=[]
+// The first three IDs are also the slots used by older photo albums.
+const penguin=3,sheep=4
 function startWildlife(){
  const fur=new Map(),round=new T.DodecahedronGeometry(1),point=new T.ConeGeometry(1,2,5)
  function part(parent,color,x,y,z,w,h,d,geometry=round){
@@ -8,17 +10,44 @@ function startWildlife(){
   m.position.set(x,y,z);m.scale.set(w,h,d);parent.add(m)
   return m
  }
- function create(species){
-  const model=new T.Group()
-  scene.add(model)
+ const dark=0x302537,white=0xfff5d9
+ function makePenguin(model,head,feet){
+  const navy=0x1c3048,orange=0xff8c24
+  part(model,navy,0,.39,0,.27,.366,.235)
+  part(model,white,0,.365,.109,.214,.29,.154)
+  head.position.set(0,.681,.025)
+  part(head,navy,0,0,0,.242,.223,.228)
+  for(const side of [-1,1]){
+   part(model,navy,.265*side,.38,-.02,.069,.247,.109).rotation.z=side*.44
+   part(head,white,.077*side,-.02,.15,.116,.146,.084)
+   part(head,0x131b28,.096*side,.012,.225,.031,.043,.024)
+   feet.push(part(model,orange,.118*side,.05,.08,.106,.055,.159))
+  }
+  part(head,orange,0,-.045,.254,.095,.109,.055,point).rotation.x=Math.PI/2
+ }
+ function makeSheep(model,head,feet){
+  const fleece=0xfff6dd,face=0x765857
+  part(model,fleece,0,.452,0,.354,.292,.49)
+  for(const side of [-1,1]){
+   for(const z of [-.222,.222]){
+    part(model,fleece,.17*side,.49,z,.203,.235,.213)
+    feet.push(part(model,dark,.17*side,.163,z,.072,.176,.08))
+   }
+   part(head,face,.219*side,.045,.013,.123,.063,.068).rotation.z=-side*.32
+   part(head,0x170f1d,.097*side,.01,.163,.038,.044,.034)
+  }
+  part(model,fleece,0,.514,-.458,.126,.129,.124)
+  head.position.set(0,.555,.393)
+  part(head,face,0,0,0,.219,.212,.206)
+  part(head,fleece,0,.153,0,.224,.123,.192)
+  part(head,0xf9aa97,0,-.085,.184,.084,.05,.053)
+ }
+ function makeSmallAnimal(model,head,feet,species){
   const rabbit=species===0,fox=species===1
   const coat=rabbit?(Math.random()<.5?0xefe3cf:0xc4a18a):fox?0xf07a2a:0xffce42
-  const dark=0x302537,white=0xfff5d9
-  const feet=[]
   part(model,coat,0,.26,0,.235,.22,fox?.46:.32)
   part(model,white,0,.23,.13,.19,.15,.21)
-  const head=new T.Group()
-  model.add(head);head.position.set(0,.45,fox?.34:.22)
+  head.position.set(0,.45,fox?.34:.22)
   part(head,coat,0,0,0,.23,.21,.21)
   for(const side of [-1,1]){
    part(head,dark,.115*side,.025,.166,.036,.045,.035)
@@ -39,6 +68,13 @@ function startWildlife(){
    part(model,white,0,.416,-.74,.104,.107,.13).rotation.x=.4
   }
   model.scale.setScalar(fox?1.1:rabbit?.86:.7)
+ }
+ function create(species){
+  const model=new T.Group(),head=new T.Group(),feet=[]
+  scene.add(model);model.add(head)
+  if(species===penguin)makePenguin(model,head,feet)
+  else if(species===sheep)makeSheep(model,head,feet)
+  else makeSmallAnimal(model,head,feet,species)
   return {model,head,feet,species,heading:Math.random()*6.28,phase:0,time:0}
  }
  // Search from above the feet, rejecting cliffs, submerged ground and walls.
@@ -50,8 +86,10 @@ function startWildlife(){
  function spawn(a,near){
   const p=camera.position
   for(let i=0;i<35;i++){
-   const angle=near?yaw+(Math.random()-.5)*1.55:yaw+Math.PI+(Math.random()-.5)*2.3
-   const r=near?3+Math.random()*4:12+Math.random()*5
+   // Give a new player one clear encounter before the animals wander.
+   const inMeadow=near&&a.species===0&&i===0
+   const angle=near?yaw+(Math.random()-.5)*(inMeadow?.26:1.55):yaw+Math.PI+(Math.random()-.5)*2.3
+   const r=inMeadow?3.7+Math.random()*.6:near?3+Math.random()*4:12+Math.random()*5
    const x=p.x-Math.sin(angle)*r,z=p.z-Math.cos(angle)*r
    // Replacements must be behind the camera, including when looking down.
    if(!near&&new THREE.Vector3(x-p.x,0,z-p.z).dot(camera.getWorldDirection(new THREE.Vector3()))>-.5)continue
@@ -59,6 +97,19 @@ function startWildlife(){
    for(let h=16;h>=sea;h--){
     const y=ground(x,z,h)
     if(y===null||solid(x,y+1,z))continue
+    // Prefer a dry shore for wandering penguins and grass for grazing
+    // sheep. Allow other dry ground on islands edited by the player.
+    if(a.species===penguin||a.species===sheep){
+     if(y<sea)continue
+     const surface=materialAt(index(Math.round(x*4),Math.floor(y*4),Math.round(z*4)))
+     if(surface>=4)continue
+     if(a.species===sheep){
+      if(i<22&&surface!==0)continue
+      // Sheep face the player first. Leave room to lower the head as well.
+      const hx=x+.4*(p.x-x)/r,hz=z+.4*(p.z-z)/r
+      if(solid(hx,y+.29,hz)||solid(hx,y+.56,hz))continue
+     }else if(!near&&i<22&&y>sea+1)continue
+    }
     if(!near){
      const delta=new THREE.Vector3(x,y+.45,z).sub(p)
      if(delta.dot(camera.getWorldDirection(new THREE.Vector3()))> -1)continue
@@ -66,15 +117,16 @@ function startWildlife(){
     a.model.position.set(x,y,z);a.base=y;a.model.visible=true
     a.heading=Math.atan2(p.x-x,p.z-z)
     a.model.rotation.y=a.heading
-    a.time=near?1.8:0;a.walk=false
+    a.time=inMeadow?6:near?1.8:0;a.walk=false
     return
    }
   }
   a.model.visible=false
  }
- for(let i=0;i<10;i++){
-  const a=create(i<3?i:Math.floor(Math.random()*3))
-  spawn(a,i<3);animals.push(a)
+ // One of each near home, another roaming further out. Keep ten animals.
+ for(let i=0;i<2*animalNames.length;i++){
+  const a=create(i%animalNames.length)
+  spawn(a,i<animalNames.length);animals.push(a)
  }
  let last=performance.now()
  nextCall=last+2500
@@ -113,6 +165,12 @@ function startWildlife(){
    const hop=a.walk&&a.species===0?.135*Math.abs(Math.sin(a.phase)):0
    p.set(x,y+hop,z)
    a.head.rotation.x=.11*Math.sin(a.phase)
+   if(a.species===penguin)a.model.rotation.z=a.walk?.12*Math.sin(a.phase):0
+   if(a.species===sheep){
+    const graze=a.walk?0:.5+.5*Math.sin(a.phase)
+    a.head.position.y=.555-.23*graze
+    a.head.rotation.x+=.78*graze
+   }
    a.feet.forEach((foot,i)=>foot.rotation.x=a.walk?.55*Math.sin(a.phase+i*Math.PI):0)
    visible=true
   }
@@ -125,7 +183,8 @@ function startWildlife(){
 
 // One bubble at a time. Project the animal's head into the HUD and
 // sample the field along the sightline to avoid calls through walls.
-const calls=[['sniff sniff','squeak!','snuffle..'],['growl..','yip!','woof!'],['tweet','chirp!','peep peep']]
+const calls=[['sniff sniff','squeak!','snuffle..'],['growl..','yip!','woof!'],['tweet','chirp!','peep peep'],
+ ['honk!','honk honk','awk!'],['baa!','baaa','baa baa']]
 let caller=null,previousCaller=null,nextCall=Infinity,expires=0
 function callPosition(a){
  if(!a.model.visible||drawing.active)return null
@@ -133,7 +192,7 @@ function callPosition(a){
  const distance=head.distanceTo(camera.position)
  if(distance>10)return null
  const point=head.clone()
- point.y+=[.5,.54,.26][a.species]
+ point.y+=[.5,.54,.26,.36,.59][a.species]
  point.project(camera)
  if(Math.abs(point.x)>.89||Math.abs(point.y)>.65||Math.abs(point.z)>1)return null
  const p=new THREE.Vector3()
@@ -166,26 +225,59 @@ function updateCall(now){
  bubble.hidden=false
 }
 
-function eatNearby(){
- if(stamina>=100){status('Stamina full');return}
+const animalNames=['rabbit','fox','chick','penguin','sheep'],eatRange=6
+let noticeTimer
+function clearNotice(){
+ clearTimeout(noticeTimer)
+ $('notice').hidden=true
+}
+function notice(text){
+ clearNotice()
+ $('notice').textContent=text
+ $('notice').hidden=false
+ noticeTimer=setTimeout(clearNotice,2400)
+}
+// Project against the actual screen, not a narrow cone that misses small
+// animals at your feet. The action and its label use the same target rules.
+function foodTarget(){
+ camera.updateMatrixWorld()
  let chosen=null,best=Infinity
- const forward=camera.getWorldDirection(new THREE.Vector3())
+ const probe=new THREE.Vector3()
  for(const a of animals){
-  if(!a.model.visible)continue
-  const delta=a.head.getWorldPosition(new THREE.Vector3()).sub(camera.position)
-  const distance=delta.length()
-  if(distance>3.5||distance>=best||delta.normalize().dot(forward)<.83)continue
-  const probe=new THREE.Vector3()
+  if(!a.model.visible||a.returnAfter>performance.now())continue
+  const head=a.head.getWorldPosition(new THREE.Vector3())
+  const distance=head.distanceTo(camera.position)
+  if(distance>eatRange||distance<.1)continue
+  const point=head.clone().project(camera)
+  if(Math.abs(point.x)>1||Math.abs(point.y)>1||Math.abs(point.z)>1)continue
+  const score=Math.hypot(point.x,point.y)+distance*.08
+  if(score>=best)continue
   let clear=true
-  for(let t=.1;t<distance;t+=.1){
-   probe.copy(camera.position).addScaledVector(delta,t)
+  for(let t=.08;t<distance;t+=.1){
+   probe.lerpVectors(camera.position,head,t/distance)
    if(solid(probe.x,probe.y,probe.z)){clear=false;break}
   }
-  if(clear){chosen=a;best=distance}
+  if(clear){chosen=a;best=score}
  }
- if(!chosen){status('Face a closer animal');return}
+ return chosen
+}
+function updateFoodAction(){
+ if($('eat').hidden)return
+ const a=foodTarget()
+ const label=a?'Eat '+animalNames[a.species]:'Eat'
+ if($('eatLabel').textContent!==label)$('eatLabel').textContent=label
+}
+function eatNearby(){
+ if(photos.active||stretch.active||dialog.open)return
+ if(drawing.active)return notice('Choose Walk to eat after a run or jump.')
+ if(stamina>=100)return notice('Stamina full · No need to eat')
+ const chosen=foodTarget()
+ if(!chosen)return notice('Get a clear view of an animal within '+eatRange+' m')
+ const before=Math.floor(stamina)
  chosen.model.visible=false
  chosen.returnAfter=performance.now()+20000
  stamina=Math.min(100,stamina+35);exhausted=false
- meters();status('Stamina restored');draw()
+ meters();updateFoodAction()
+ notice('Ate '+animalNames[chosen.species]+' · +'+(Math.floor(stamina)-before)+' stamina · '+Math.floor(stamina)+'%')
+ draw()
 }

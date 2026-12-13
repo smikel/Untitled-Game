@@ -8,6 +8,8 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
   await p.goto(process.env.GAME_URL||'http://127.0.0.1:3000/')
   await p.waitForFunction(()=>ready)
   await p.locator('#view').click()
+  assert.deepEqual(await p.evaluate(()=>animals.map(a=>animalNames[a.species])),
+   ['rabbit','fox','chick','penguin','sheep','rabbit','fox','chick','penguin','sheep'])
   const stage=(id,distance)=>p.evaluate(([id,distance])=>{
    // Keep the real animal meshes still in a clear region for reproducible framing.
    flying=true;grounded=false;velocity=0;bodyY=20
@@ -61,21 +63,43 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
    await stage(id,3)
    await p.locator('#shoot').click()
   }
+  // Load a real three-slot album from before penguins and sheep. The
+  // legacy stars and JPEGs must remain in the same slots after adding both.
+  const legacy=(await album()).slice(0,3)
+  await p.evaluate(best=>{
+   localStorage.setItem('matter-meadows-wildlife-v1',JSON.stringify({seed,best}))
+   photos.load()
+  },legacy)
+  assert.equal(await p.locator('#tally').innerText(),'3/5')
+  await p.locator('#albumBtn').click()
+  assert.match(await p.locator('#goal').innerText(),/Find all 5 animals.*9\/15/)
+  assert.deepEqual(await p.locator('#plates img').evaluateAll(images=>images.map(img=>img.src)),legacy.map(photo=>photo.url))
+  await p.locator('#closeAlbum').click()
+  for(const [id,name] of [[3,'Penguin'],[4,'Sheep']]){
+   await stage(id,3)
+   await p.locator('#shoot').click()
+   assert.match(await p.locator('#subject').innerText(),new RegExp(name+'.*★★★'))
+   assert.equal((await album())[id].score,3)
+  }
+  assert.deepEqual((await album()).slice(0,3),legacy)
+  assert.match(await p.locator('#cue').innerText(),/All 5 found/)
   await p.keyboard.press('r');await p.keyboard.press('8')
   await p.mouse.wheel(0,100)
   assert.deepEqual(await state(),before)
   await p.locator('#albumBtn').click()
-  assert.match(await p.locator('#goal').innerText(),/Golden lens.*9\/9/)
-  await p.waitForFunction(()=>document.querySelectorAll('#plates img').length===3&&
+  assert.match(await p.locator('#goal').innerText(),/Golden lens.*15\/15/)
+  await p.waitForFunction(()=>document.querySelectorAll('#plates img').length===5&&
    [...document.querySelectorAll('#plates img')].every(img=>img.naturalWidth===480&&img.naturalHeight===360))
-  const download=p.waitForEvent('download')
-  await p.getByRole('button',{name:'Save Fox photo'}).click()
-  assert.match((await download).suggestedFilename(),/Meadows-\d+-Fox\.jpg/)
+  for(const name of ['Fox','Penguin','Sheep']){
+   const download=p.waitForEvent('download')
+   await p.getByRole('button',{name:'Save '+name+' photo'}).click()
+   assert.match((await download).suggestedFilename(),new RegExp('^Meadows-[0-9]+-'+name+'[.]jpg$'))
+  }
   await p.locator('#closeAlbum').click()
   await p.keyboard.press('p')
   assert(await p.evaluate(()=>!photos.active))
   await p.reload();await p.waitForFunction(()=>ready)
-  assert.equal(await p.locator('#found').innerText(),'3/3')
+  assert.equal(await p.locator('#found').innerText(),'5/5')
   await p.keyboard.press('j')
   assert.match(await p.locator('#goal').innerText(),/Golden lens/)
   await p.keyboard.press('Escape')
@@ -85,7 +109,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
   await Promise.all([p.waitForEvent('load'),p.locator('#new').click()])
   await p.waitForFunction(()=>ready)
   assert.equal(await album(),undefined)
-  assert.equal(await p.locator('#found').innerText(),'0/3')
+  assert.equal(await p.locator('#found').innerText(),'0/5')
   // Interpolation in the negative parts of the expanded map must mirror
   // positive coordinates (JS remainder is negative there).
   assert.deepEqual(await p.evaluate(()=>{
@@ -97,6 +121,6 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
    return [ramp(-5,8,'x'),ramp(8,-5,'z')]
   }),[[false,true],[false,true]])
   assert.deepEqual(errors,[])
-  console.log('Journal: drag, line of sight, range, best photos, export, persistence, reset and negative-coordinate collision passed')
+  console.log('Journal: drag, line of sight, range, legacy albums, all five species, best photos, export, persistence, reset and negative-coordinate collision passed')
  }finally{await b.close()}
 })()

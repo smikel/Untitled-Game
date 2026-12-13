@@ -8,13 +8,22 @@ From the repository root, run `python3 -m http.server 3000 --bind 127.0.0.1` and
 
 ## Start drawing
 
-**Add**, **Remove** and **Undo** are the only tools you need to start. Tap for a dot or drag for a continuous stroke. A stroke raises or cuts a single 75 cm layer, no matter how slowly you draw. Let go and trace the top again to make it taller. Undo reverses one stroke, including falling matter. The current session keeps up to 24 undos.
+**Mouse:** left removes, right adds. Click or drag on the island. This works in Draw and Walk, regardless of the last touch tool. In Draw, use a middle-button drag or hold Space and drag to pan. Scroll to zoom.
+
+**Touch or pen:** choose Add or Remove. Tap for a dot or drag for a continuous stroke. Move the view with two fingers and pinch to zoom.
+
+Each Draw stroke changes one 75 cm layer, even if you pause or double back. Let go and trace the top again to make it taller. Undo reverses the whole stroke, including falling matter. The current session keeps up to 24 undos.
 
 **Try a fort:** Draw a tight zigzag for the floor. Trace around its edge, leaving a gap towards you. Trace the wall twice more. Choose **Walk** and go through your doorway. Choose **Draw** to return. The island starts in free play, with no resource limits.
 
-- In Draw, use two fingers or a right-button drag to move the view. Pinch or scroll to zoom.
-- In Walk, drag the thumb pad to move, drag the scene to look and tap to sculpt. On desktop, use WASD and F to look around.
+- In Walk, drag the thumb pad to move, drag the scene to look and tap to sculpt. On desktop, use WASD to move and F or middle drag to look around.
 - **More (•••)** holds the materials, Stretch, the camera, your album and the way home. Walking tools are available in Walk. A new island replaces the old one and its photos after confirmation.
+
+## Digging and eating
+
+- **Draw** stops at 6 m below each original ground column. **Walk** lets you dig deeper by moving closer: only matter within 6 m of your viewpoint can be removed, even by a large brush. The game tells you when you reach the limit. An entirely rejected cut leaves your reserve and undo history untouched.
+- **Stamina** drops when you jump or sprint in Walk. Hold Shift while moving or push the thumb pad to its outer edge to sprint. Rest, or face an animal within 6 m and press **G** or tap **Eat**. The button names the visible target; the result shows how much stamina you regained, up to 35. Full stamina or a blocked view means no animal is consumed.
+- Both meters stay visible during normal play. **∞ Free** means building costs nothing and low stamina never limits movement. For the optional challenge choose **Walk → More → Walking tools → Resource limits**. Digging then replenishes matter, building spends it and low stamina can limit jumping or sprinting. Draw stays free. Reloading keeps terrain and reserve but starts in free play.
 
 ## Stretch
 
@@ -34,22 +43,21 @@ The strip is 75 cm thick. The two ends must be 1–12 m apart horizontally, with
 | Shift on foot, C | Sprint, duck |
 | Space | Jump or double-tap to toggle flight |
 | Space, Shift, E in flight | Rise, descend, fly faster |
-| Left / right mouse in Walk | Use the selected tool / add matter |
+| Left / right mouse | Remove / add in Draw and Walk |
+| G or Eat in Walk | Eat a visible nearby animal to restore stamina |
 | B | Switch between vertical and surface building in Walk |
 | Wheel, R | Adjust radius, change shape in Walk |
 | Q while brushing, Alt | Smooth, snap to grid in Walk |
 
-For a resource challenge, choose **Walk → More → Walking tools → Resource limits**. In that mode, digging replenishes matter and building consumes it. Undo restores the corresponding balance. Sprinting and jumping cost stamina. Rest to regain it or press G to eat a nearby animal. Draw always leaves your reserve alone. Reloading keeps your terrain and reserve but starts in free play.
-
 ## Wildlife journal
 
-Find one of each animal within 10 m. The frame picks the animal nearest its centre that has a clear line of sight. Get within 6 m for a second star. Centre the subject within 4.5 m for three. Nine stars earns the Golden Lens. Photos do not change terrain, consume matter or disturb the animals.
+Look for a rabbit, fox, chick, penguin and sheep within 10 m. Sheep favour grass and roaming penguins prefer the shore. Earlier three-animal albums keep their photos and gain two new spaces. The frame picks the animal nearest its centre that has a clear line of sight. Get within 6 m for a second star. Centre the subject within 4.5 m for three. Fifteen stars earn the Golden Lens. Photos do not change terrain, consume matter or disturb the animals.
 
 The journal keeps only the highest-scoring shot per species. Use **Save JPG** before replacing the island or clearing browser storage. Photos are local crops of the game, not images from a device camera. If storage is unavailable, shots remain usable for the current session only.
 
 ## Browser tests
 
-Start the local server above. With Node.js, Playwright and Chromium installed, run `node tests/drawing.cjs` and the other files in `tests/`. Set `CHROMIUM_PATH` to your Chromium executable if it differs from `/usr/bin/chromium`. Set `GAME_URL` if using a different server. Each suite runs in a fresh browser context.
+Start the local server above. With Node.js, Playwright and Chromium installed, run `node tests/drawing.cjs` and the other files in `tests/`. Set `CHROMIUM_PATH` to your Chromium executable if it differs from `/usr/bin/chromium`. Set `GAME_URL` if using a different server. Each suite runs in a fresh browser context. Run one at a time on low-memory systems.
 
 ## License
 

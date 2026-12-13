@@ -9,12 +9,14 @@ async function play(browser,mobile){
  await p.waitForFunction(()=>ready)
  const press=id=>p.locator('#'+id)[mobile?'tap':'click']()
  const {width,height}=viewport
- assert.equal(await p.locator('#add').getAttribute('aria-pressed'),'true')
+ assert.equal(await p.locator('#add').getAttribute('aria-pressed'),String(mobile))
  for(const id of ['add','remove','undo','view','help']){
   const r=await p.locator('#'+id).boundingBox()
   assert(r.width>=44&&r.height>=44&&r.x>=0&&r.x+r.width<=width&&r.y>=0&&r.y+r.height<=height)
  }
- for(const id of ['resources','stretch','colors','journalBtn','advanced'])
+ for(const id of ['resources','mass','energy'])assert(await p.locator('#'+id).isVisible())
+ assert.match(await p.locator('#amount').innerText(),/Free/)
+ for(const id of ['stretch','colors','journalBtn','advanced'])
   assert.equal(await p.locator('#'+id).isVisible(),false)
 
  // Only screen inputs from the default camera. Path coordinates are
@@ -30,9 +32,9 @@ async function play(browser,mobile){
    for(const point of rest)await send('touchMove',[point])
    await send('touchEnd',[])
   }else{
-   await p.mouse.move(...start);await p.mouse.down()
+   await p.mouse.move(...start);await p.mouse.down({button:'right'})
    for(const point of rest)await p.mouse.move(...point)
-   await p.mouse.up()
+   await p.mouse.up({button:'right'})
   }
   await p.waitForFunction(()=>!falling&&!stroke.size)
  }
@@ -52,14 +54,14 @@ async function play(browser,mobile){
   samples:[...changed.values()].reduce((sum,m)=>sum+m.size,0)
  }))
  const baseline=await state()
- // A two-finger gesture or right drag must never mark terrain.
+ // A two-finger gesture or middle drag must never mark terrain.
  if(mobile){
   await send('touchStart',[[110,330],[250,330]])
   await send('touchMove',[[125,350],[295,350]])
   await send('touchEnd',[])
  }else{
-  await p.mouse.move(450,350);await p.mouse.down({button:'right'})
-  await p.mouse.move(520,350);await p.mouse.up({button:'right'})
+  await p.mouse.move(450,350);await p.mouse.down({button:'middle'})
+  await p.mouse.move(520,350);await p.mouse.up({button:'middle'})
  }
  assert.notEqual(await p.evaluate(()=>drawing.focus.x),64)
  assert.deepEqual(await state(),baseline)

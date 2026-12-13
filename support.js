@@ -53,11 +53,7 @@ let falling=null
 function flushFall(){
  dirty.forEach(key=>{if(loaded.has(key))rebuild(key)})
  dirty.clear()
- // A falling object may land on the player. Recover above it.
- if(blocked(camera.position.x,bodyY,camera.position.z)){
-  while(bodyY<H/4+2&&blocked(camera.position.x,bodyY,camera.position.z))bodyY+=.125
-  camera.position.y=bodyY
- }
+ recoverPlayer()
  draw();wake()
 }
 function advanceFall(immediate=false){

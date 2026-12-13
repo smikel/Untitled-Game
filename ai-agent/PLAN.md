@@ -4,15 +4,16 @@
 
 ## Design rules
 
-- Start ready to draw. Keep Add, Remove and Undo visible, big enough for a finger and paired with recognisable icons. The first stroke must work without a menu or tutorial.
-- One drag changes one layer. Pausing or crossing back over the line must not create spikes. One undo restores the whole stroke, including any collapse.
-- Keep free drawing separate from the optional resource challenge. Keep colours, Stretch and photos available without putting them on the main toolbar. Stretch is a two-point edit, not a catalogue of objects.
-- Preserve arbitrary shapes, material changes, collision, negative coordinates and the local chunk save format. Keep photos local. Require no network access for play.
+- Mouse: left removes, right adds. Keep touch and pen tool selection separate. Never replace a browser context menu outside the canvas. Keep Camera and Stretch interactions distinct.
+- One Draw stroke changes one layer. Pausing or crossing the line must not create spikes. Undo restores the whole stroke, including any collapse. Keep the free build and movement loop free of resource gates.
+- Show matter and stamina without covering the play area. Explain when an action is blocked. Eating should have a visible target and result without adding a second hunger system or inventory.
+- Keep the camera outside actual rendered terrain, including thin corners, low ceilings and restored structures. Do not hide a collision failure behind a blank frame.
+- Preserve local chunk coordinates, existing deep tunnels and the first three photo slots. Add species to the same world and album without a new menu. Keep photos local. Require no network access for play.
 
 ## Next checks
 
-1. Watch a first-time player make an entrance, repair a wall and walk inside on a real phone or tablet. Note where they ask for help, especially when tracing the top of a wall. Prefer helping at that moment over adding permanent controls.
-2. Profile long strokes and slow devices. Compare time in sample edits, meshing, support checks and the cached shadow pass. Watch for skipped frames and memory growth on large saves.
-3. Exercise two-finger navigation across steep hills and the world edges. Check that zooming never leaves an accidental mark. Consider bounded redo only if Undo itself becomes a frequent source of mistakes.
+1. Watch a first-time player draw a doorway and walk through it on a real phone or tablet. Prefer improving the interaction over adding another permanent control.
+2. Verify the camera on unusual screen ratios, thin diagonals and rapidly changing slopes. Profile nearby triangle selection, terrain meshing, support checks and cached shadows on low-powered hardware.
+3. Check how easy it is to find wildlife around heavily edited shores and meadows. Retain natural movement, clear sightlines and hidden respawns.
 
-Use the actual index.html entry and run the browser tests before updating the development branch. Do not change main or publish a deployment as part of this work.
+Use the real index.html entry and run all browser tests before updating the development branch. Verify standalone builds against the same committed source. Do not change main or publish a deployment as part of this work.
