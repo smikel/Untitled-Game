@@ -1,6 +1,6 @@
 const {chromium}=require('playwright'),assert=require('assert')
 ;(async()=>{
-const b=await chromium.launch({executablePath:'/usr/bin/chromium',args:['--no-sandbox','--enable-unsafe-swiftshader']})
+const b=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',args:['--no-sandbox','--enable-unsafe-swiftshader']})
 try{
 const p=await b.newPage({viewport:{width:1060,height:640}})
 p.on('pageerror',console.error)

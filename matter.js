@@ -254,7 +254,7 @@ async function start(){
  }catch{}
  dirty.clear()
 
- ready=true;meters();save();home(true)
+ ready=true;photos.load();meters();save();home(true)
 }
 const names=['Grass','Earth','Stone','Sand','Pine','Wood','Gold','Lilac']
 const shapes=['Sphere','Cube','Cylinder']
@@ -289,6 +289,7 @@ $('radius').onclick=()=>{radius=radius>=2?.5:radius+.25;updateBrush()}
 $('shape').onclick=()=>{shape=(shape+1)%3;updateBrush()}
 function target(){
  camera.updateMatrixWorld()
+ if(photos.active){brush.visible=false;photos.track();return}
  if(column){
   brush.visible=true
   brush.position.copy(column.tip)
@@ -422,6 +423,7 @@ canvas.onpointerdown=e=>{
  e.preventDefault()
  if(!ready)return
  if(!document.pointerLockElement)canvas.setPointerCapture(e.pointerId)
+ if(photos.active){photos.down(e);return}
  if(e.button!==0&&e.button!==2)return
  finish();advanceFall(true);locate(e);target();button=e.button
  if(button===2&&vertical&&!keys.has('q')&&brush.visible){
@@ -435,14 +437,15 @@ canvas.onpointerdown=e=>{
  },adding?600:420)
 }
 canvas.onpointermove=e=>{
- if(document.pointerLockElement||keys.has('l')||e.buttons&4){
+ if(photos.active&&!photos.panning(e))return
+ if(photos.active||document.pointerLockElement||keys.has('l')||e.buttons&4){
   yaw-=e.movementX*.003;pitch=clamp(pitch-e.movementY*.003,-1.55,1.55)
   camera.rotation.set(pitch,yaw,0,'YXZ')
  }
  locate(e);draw()
 }
-onpointerup=onpointercancel=finish
-canvas.onwheel=e=>{e.preventDefault();radius=clamp(radius-Math.sign(e.deltaY)*.25,.25,2);updateBrush()}
+onpointerup=onpointercancel=e=>{photos.up(e);finish()}
+canvas.onwheel=e=>{e.preventDefault();if(photos.active)return;radius=clamp(radius-Math.sign(e.deltaY)*.25,.25,2);updateBrush()}
 $('look').onclick=()=>{
  if(document.pointerLockElement)document.exitPointerLock()
  else canvas.requestPointerLock?.()?.catch(()=>{})
@@ -453,13 +456,22 @@ document.onpointerlockchange=()=>{
  $('look').textContent=document.pointerLockElement?'Esc · Release':'F · Mouse look'
 }
 $('home').onclick=home
-$('help').onclick=()=>{keys.clear();finish();dialog.showModal()}
+function showPanel(album){
+ keys.clear();photos.cancel();finish()
+ if(document.pointerLockElement)document.exitPointerLock()
+ $('guide').hidden=album
+ $('album').hidden=!album
+ dialog.classList.toggle('album',album)
+ if(album)photos.renderAlbum()
+ dialog.showModal()
+}
+$('help').onclick=()=>showPanel(false)
 $('new').onclick=()=>{
- if(!ready||!confirm('Replace this island and all its sculpting changes?'))return
+ if(!ready||!confirm('Replace this island, its sculpting changes and wildlife photos?'))return
  if(!db)return location.reload()
  const tx=db.transaction('world','readwrite')
  tx.objectStore('world').clear()
- tx.oncomplete=()=>{try{localStorage.removeItem(journalKey)}catch{};location.reload()}
+ tx.oncomplete=()=>{photos.clear();try{localStorage.removeItem(journalKey)}catch{};location.reload()}
 }
 // Sample the editable field directly so newly sculpted tunnels and ledges
 // take effect immediately, independent of the render distance.
@@ -468,7 +480,8 @@ function solid(x,y,z){
  if(y<=floorY)return true
  if(x<low||z<low||x>=high-1||y>=H-1||z>=high-1)return false
  const i=index(Math.floor(x),Math.floor(y),Math.floor(z))
- const u=x%1,v=y-Math.floor(y),w=z%1
+ // Remainder is negative west/north of zero; interpolation always needs [0,1).
+ const u=x-Math.floor(x),v=y-Math.floor(y),w=z-Math.floor(z)
  const row=k=>valueAt(k)*(1-u)+valueAt(k+1)*u
  const plane=k=>row(k)*(1-v)+row(k+Y)*v
  return plane(i)*(1-w)+plane(i+Z)*w>0
@@ -614,6 +627,13 @@ $('gravity').onclick=()=>{
 onkeydown=e=>{
  if(dialog.open||e.repeat||!ready)return
  const k=e.key.toLowerCase()
+ if(k==='p'){photos.toggle();return}
+ if(k==='j'){showPanel(true);return}
+ if(photos.active){
+  if(k==='enter'){e.preventDefault();photos.capture();return}
+  if(k==='escape'&&!document.pointerLockElement){photos.toggle();return}
+  if(!['w','a','s','d','f','h','c','e',' ','shift'].includes(k))return
+ }
  if(k===' '||k==='alt'||k==='z')e.preventDefault()
  keys.add(k)
  if(k===' ')jump()
@@ -628,7 +648,7 @@ onkeydown=e=>{
  if(k==='alt')draw()
 }
 onkeyup=e=>{keys.delete(e.key.toLowerCase());if(e.key.toLowerCase()==='c')wake();draw()}
-onblur=()=>{keys.clear();finish()}
+onblur=()=>{keys.clear();photos.cancel();finish()}
 onpagehide=()=>{finish();advanceFall(true)}
 onresize=()=>{
  renderer.setPixelRatio(Math.min(1,1440/innerWidth))

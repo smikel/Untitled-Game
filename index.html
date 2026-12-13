@@ -33,25 +33,71 @@ dialog::backdrop{background:#1238}
 progress{display:block;width:100%;height:9px;margin:5px 0 9px;accent-color:#ffba55}
 #energy{accent-color:#80ecbc;margin-bottom:0}
 @media(max-width:760px){#resources{top:130px;width:152px;font-size:11px;padding:7px}}
+/* The viewfinder is a CSS crop of the actual WebGL frame, not a second camera. */
+#journalBtn{margin-top:9px;background:#fff2c9;color:#113c41;width:100%;pointer-events:auto;padding:7px;display:flex;justify-content:space-between;align-items:center}
+#journalBtn:hover,#shoot:hover{background:#ffdf92}
+#journalBtn span{font-variant-numeric:tabular-nums}
+#cameraHud{position:absolute;inset:0;pointer-events:none}
+#finder{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:min(91vw,87vh,calc(133.33vh - 192px));aspect-ratio:4/3;border-radius:12px;outline:2px solid #fff8dcaa;box-shadow:0 0 0 160vmax #072c39a3}
+#finder::before,#finder::after{content:"";position:absolute;inset:0 33.333%;border-inline:1px solid #ffffff48}
+#finder::after{inset:33.333% 0;border:0;border-block:1px solid #ffffff48}
+#focus{position:absolute;transform:translate(-50%,-50%);width:16%;aspect-ratio:1;border:2px solid #fffedb;border-radius:16%;box-shadow:0 0 0 1px #122f3566,inset 0 0 0 1px #122f3566}
+#photoNote,#photoTools{position:absolute;left:50%;transform:translateX(-50%);background:#102f36f5;padding:9px 16px;border-radius:14px;text-align:center;white-space:nowrap}
+#photoNote{top:4%;line-height:1.45}
+#photoNote span{font-size:12px;color:#b9e4db;display:block}
+#photoTools{bottom:4%;pointer-events:auto;padding:6px}
+#shoot{background:#fff2c9;color:#153e44}
+#photoTools button{padding:11px 15px}
+body.framing :is(header,footer,#resources,#aim,#hint,#call){display:none!important}
+body.framing canvas{cursor:grab}
+body.framing canvas:active{cursor:grabbing}
+dialog h2{margin:0}
+dialog.album{width:min(92%,740px);max-width:740px;text-align:center}
+#plates{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:18px 0}
+#plates figure{margin:0;background:#fff3d4;border-radius:12px;padding:7px;color:#143d41;overflow:hidden}
+#plates img,#plates .empty{display:grid;place-items:center;width:100%;aspect-ratio:4/3;border-radius:8px;background:#b2d6c2;color:#375e61;font-size:20px}
+#plates figcaption{padding:7px 0 1px}
+#plates button{padding:5px 10px;font-size:12px;text-decoration:underline}
+#plates button:hover{background:#1233}
+#photoStorage{display:block;color:#b9e4db;font-size:12px;margin:5px}
+@media(max-height:500px){#photoNote{top:2%;padding:5px 12px}#photoTools{bottom:2%}}
+@media(max-width:600px){#photoNote,#photoTools{font-size:12px}#photoTools button{padding:10px 8px}
+dialog.album{padding:15px}#plates{grid-template-columns:1fr}#plates figure{display:grid;grid-template-columns:1fr 1fr;place-items:center}
+#plates :is(img,.empty){grid-row:1/3}#plates .empty{font-size:15px}}
 </style>
 <canvas></canvas><div id="call" hidden></div>
 <header><div><h1>Matter <span>Meadows</span></h1><small id="saved">Generating island…</small></div><div id="flight"></div><nav><button id="gravity">Gravity · Normal</button><button id="look">F · Mouse look</button><button id="home">Home</button><button id="help">?</button></nav></header>
 <div id="resources">
 <label for="mass">Matter</label><output id="amount"></output><progress id="mass" max="100" value="50"></progress>
 <label for="energy">Stamina</label><output id="points"></output><progress id="energy" max="100" value="100"></progress>
+<button id="journalBtn" title="Take wildlife photos (P)" disabled>P · Camera <span id="found">0/3</span></button>
+</div>
+<div id="cameraHud" hidden>
+  <div id="finder"><div id="focus" hidden></div></div>
+  <div id="photoNote"><strong id="subject"></strong><span id="cue">Drag to aim · Click or press Enter to shoot</span></div>
+  <div id="photoTools"><button id="back">P · Sculpt</button><button id="shoot">Take photo</button><button id="albumBtn">J · Album <span id="tally"></span></button></div>
 </div>
 <div id="aim" hidden>+</div>
 <div id="hint">Left digs · Hold right to grow straight up · B switches mode</div>
 <footer><button id="axis">↑ Vertical</button><button id="shape">Sphere</button><button id="radius">1 m</button><button id="undo">Undo</button></footer>
-<dialog><h2>Sculpt the island</h2>
+<dialog><section id="guide"><h2>Sculpt the island</h2>
 <p>Press F to look around with the mouse, Esc to release. Without mouse look, hold L and move the mouse. Move with WASD. Shift sprints, C ducks and Space jumps. Double-tap Space to toggle flight. Fly up with Space and down with Shift. Hold E for fast flight. H brings you home.</p>
 <p>Hold left to dig. Hold right to grow straight up from your first click. Press B for surface building. Hold Q while brushing to smooth. Scroll for radius, R for shape and 1–8 for material. Alt snaps to half metres. Z undoes a stroke.</p>
 <p>Dig to refill matter. Building spends it. Stamina recovers slowly after sprinting or jumping. Face a nearby animal and press G to eat it for 35 stamina.</p>
+<p>Press P for the wildlife camera. Drag to aim and click to take a photo. J opens the album. Photograph the rabbit, fox and chick. Get close and centre each one for three stars.</p>
 <p>Disconnected pieces fall when you release the brush. Z restores the whole stroke, including any collapse. Changes save in this browser.</p>
 <button class="active" onclick="this.parentElement.close()">Explore</button>
-<button id="new">New island</button></dialog>
+<button id="new">New island</button>
+</section><section id="album" hidden>
+ <h2>Wildlife journal</h2>
+ <div id="goal"></div>
+ <div id="plates"></div>
+ <small id="photoStorage"></small>
+ <button id="closeAlbum" class="active">Close journal</button>
+</section></dialog>
 <script src="vendor/three.min.js"></script>
 <script src="field.js"></script>
 <script src="support.js"></script>
 <script src="wildlife.js"></script>
+<script src="journal.js"></script>
 <script src="matter.js"></script>

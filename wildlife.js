@@ -116,6 +116,7 @@ function startWildlife(){
    a.feet.forEach((foot,i)=>foot.rotation.x=a.walk?.55*Math.sin(a.phase+i*Math.PI):0)
    visible=true
   }
+  if(photos.active)photos.track()
   updateCall(now)
   if(visible&&!moving&&!falling&&button===null)renderer.render(scene,camera)
  }

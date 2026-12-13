@@ -1,6 +1,6 @@
 # Matter Meadows
 
-A first-person, low-poly browser sandbox. Sculpt an island, tunnel into rock, grow towers and see what falls when you remove a support. Nearby rabbits, foxes and chicks make occasional text calls.
+A first-person, low-poly browser sandbox. Sculpt an island, tunnel into rock, grow towers and see what falls when you remove a support. Photograph the wandering rabbits, foxes and chicks to fill your wildlife journal.
 
 ## Run locally
 
@@ -11,6 +11,8 @@ From the repository root, run `python3 -m http.server 3000 --bind 127.0.0.1` and
 | Control | Action |
 | --- | --- |
 | Shift on foot, C | Sprint, duck |
+| P, J | Toggle the wildlife camera, open your journal |
+| In the camera | Drag to aim, click or press Enter to take a photo |
 | G | Eat a nearby animal in front of you to restore stamina |
 | WASD, F, Esc | Move, enable mouse look, release mouse |
 | Space | Jump or double-tap to toggle flight |
@@ -22,6 +24,16 @@ From the repository root, run `python3 -m http.server 3000 --bind 127.0.0.1` and
 | Z, H | Undo a stroke, return home |
 
 Digging replenishes matter and building consumes it. Undo restores the corresponding balance. Sprinting and jumping cost stamina, which recovers gradually when you rest.
+
+## Wildlife journal
+
+Find one of each animal within 10 m. The frame picks the animal nearest its centre that has a clear line of sight. Get within 6 m for a second star. Centre the subject within 4.5 m for three. Nine stars earns the Golden Lens. Photos do not change terrain, consume matter or disturb the animals.
+
+The journal keeps only the highest-scoring shot per species. Use **Save JPG** before replacing the island or clearing browser storage. Photos are local crops of the game, not images from a device camera. If storage is unavailable, shots remain usable for the current session only.
+
+## Browser tests
+
+Start the local server above. With Node.js, Playwright and Chromium installed, run `node tests/journal.cjs` and the other files in `tests/`. Set `CHROMIUM_PATH` to your Chromium executable if it differs from `/usr/bin/chromium`. Set `GAME_URL` if using a different server. Each suite runs in a fresh browser context.
 
 ## License
 
