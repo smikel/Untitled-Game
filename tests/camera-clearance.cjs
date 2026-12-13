@@ -93,7 +93,9 @@ async function check(browser,touch){
   })
   assert(await p.evaluate(()=>Math.abs(camera.position.z-68)<.1))
   await p.keyboard.press('z')
-  assert(await p.evaluate(()=>!blocked(camera.position.x,bodyY,camera.position.z)&&camera.position.y>10))
+  // Return to the last valid step on the approach side, not the roof.
+  assert(await p.evaluate(()=>!blocked(camera.position.x,bodyY,camera.position.z)&&
+   camera.position.z>68.12&&camera.position.z<68.8&&camera.position.y<8))
   // Reproduce the old smoothing fault: the torso ducks in time but the
   // camera used to stay inside the low lip for eight consecutive substeps.
   const low=await p.evaluate(()=>{

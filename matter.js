@@ -171,7 +171,7 @@ function meters(){
  $('energy').value=stamina
  $('points').textContent=Math.floor(stamina)+'%'
  $('resources').hidden=false
- $('eat').hidden=stamina>=100||stretch.active||photos.active||drawing.active
+ if(stamina>=100||stretch.active||photos.active||drawing.active||fishing.active)$('eat').hidden=true
 }
 function spend(cost){
  if(drawing.active||photos.active)return
@@ -184,7 +184,7 @@ setInterval(()=>{
  if(!ready||document.hidden||dialog.open)return
  if(performance.now()>recoverAfter)stamina=Math.min(100,stamina+.5)
  if(stamina>=15)exhausted=false
- meters();updateFoodAction()
+ meters();forage.update()
 },100)
 let db,seed,initial,original,ready=false
 const changed=new Map(),pending=new Set(),undo=[],stroke=new Map()
@@ -288,7 +288,7 @@ async function start(){
  dirty.clear()
 
  ready=true;photos.load();meters();save();drawing.home();home(true)
- for(const id of ['view','help','stretch'])$(id).disabled=false
+ for(const id of ['view','help','stretch','fish'])$(id).disabled=false
  updateSelection();hint()
 }
 const names=['Grass','Earth','Stone','Sand','Pine','Wood','Gold','Lilac']
@@ -348,6 +348,19 @@ const brush=new T.Mesh(undefined,new T.MeshBasicMaterial({transparent:true,opaci
 scene.add(brush)
 const drawing=createDrawing()
 const stretch=createStretchTool()
+const companion=createCompanion()
+const forage=createForage()
+const fishing=createFishing()
+$('pick').onclick=forage.pick
+$('feed').onclick=forage.feed
+$('release').onclick=forage.release
+$('fish').onclick=()=>{
+ dialog.close();resetInput();stretch.leave()
+ if(drawing.active)drawing.toggle()
+ fishing.toggle();meters();draw()
+}
+$('cast').onclick=()=>fishing.castOrReel()
+$('stopFishing').onclick=()=>{fishing.leave();draw()}
 const sceneCamera=()=>drawing.active?drawing.view:camera
 $('view').onclick=()=>{resetInput();stretch.leave();drawing.toggle()}
 function updateBrush(){
@@ -375,6 +388,7 @@ function target(){
  if(drawing.active&&!stretch.active){brush.visible=false;return}
  sceneCamera().updateMatrixWorld()
  if(photos.active){brush.visible=false;photos.track();return}
+ if(fishing.active){brush.visible=false;return}
  if(column){
   brush.visible=true
   brush.position.copy(column.tip)
@@ -383,7 +397,8 @@ function target(){
  ray.setFromCamera(cursor,sceneCamera())
  ray.far=drawing.active?120:15
  const hit=ray.intersectObjects([...chunks.values()],false)[0]
- brush.visible=!!hit&&!stretch.active&&(button!==null||!matchMedia('(pointer: coarse)').matches)
+ const hovering=mouse&&(document.pointerLockElement||canvas.matches(':hover'))
+ brush.visible=!!hit&&!stretch.active&&(button!==null||hovering)
  if(!hit){if(stretch.active)stretch.preview(null);return}
  brush.position.copy(hit.point)
  if(keys.has('alt'))brush.position.multiplyScalar(2).round().multiplyScalar(.5)
@@ -407,13 +422,15 @@ function draw(){
  $('undo').disabled=!undo.length&&!falling&&!stroke.size&&!stretch.anchored
  $('undoLabel').textContent=stretch.anchored?'Cancel':'Undo'
  if(caller)updateCall(performance.now())
+ companion.mark()
+ forage.showPlants()
  renderer.render(scene,sceneCamera())
 }
 function home(firstFrame=false){
  stretch.leave()
  if(firstFrame!==true&&drawing.active)return drawing.home()
  enterMeadow(64,70)
- if(firstFrame===true)startWildlife()
+ if(firstFrame===true){startWildlife();forage.load()}
  draw()
 }
 function enterMeadow(x,z){
@@ -423,7 +440,15 @@ function enterMeadow(x,z){
  camera.position.set(x,Math.max(15,drawing.focus.y+3),z)
  while(camera.position.y<H/4+2&&blocked(x,camera.position.y,z))camera.position.y+=.25
  while(camera.position.y>floorY/4+eye&&!blocked(x,camera.position.y-.025,z))camera.position.y-=.025
- bodyY=camera.position.y;flying=false;velocity=0;grounded=true;lastSpace=-Infinity;mode();wake()
+ // Draw can put a deep shaft directly below the Walk or home spawn.
+ // Prefer the lip over dropping back into the same hole on every return.
+ const floor=originalLevel(x,z)
+ if(!drawing.active&&(camera.position.y<floor-1.25||!hasExit(x,camera.position.y,z))){
+  const rim=clearLanding(x,z,floor-1)
+  if(rim)camera.position.copy(rim)
+ }
+ settlePlayer(camera.position)
+ mode();wake()
  yaw=0;pitch=-.32
  camera.rotation.set(pitch,yaw,0,'YXZ');cursor.set(0,0)
 }
@@ -537,7 +562,10 @@ function locate(e){
  else cursor.set(e.clientX/innerWidth*2-1,1-e.clientY/innerHeight*2)
 }
 canvas.oncontextmenu=e=>e.preventDefault()
-canvas.onpointerleave=()=>drawing.leave()
+canvas.onpointerleave=()=>{
+ drawing.leave()
+ if(!drawing.active&&!document.pointerLockElement&&button===null&&brush.visible)draw()
+}
 let touch=null,aimStart=null
 function beginBrush(e){
  finish();advanceFall(true);locate(e)
@@ -558,10 +586,14 @@ canvas.onpointerdown=e=>{
  if(!document.pointerLockElement)canvas.setPointerCapture(e.pointerId)
  if(e.pointerType==='touch')aimStart={x:e.clientX,y:e.clientY,id:e.pointerId}
  if(photos.active){photos.down(e);return}
+ if(fishing.active&&e.pointerType!=='touch'){
+  if(e.button===0)fishing.castOrReel()
+  return
+ }
  if(stretch.active){
   finish();advanceFall(true);locate(e);target();stretch.pick(e.button);return
  }
- if(mouse&&!keys.has(' '))updateSelection(e.button)
+ if(mouse&&!keys.has(' ')&&!fishing.active)updateSelection(e.button)
  if(drawing.active){drawing.down(e);return}
  if(e.button!==0&&e.button!==2)return
  if(e.pointerType==='touch'){
@@ -591,14 +623,17 @@ onpointerup=onpointercancel=e=>{
  if(photos.active)return photos.up(e)
  if(drawing.active&&!stretch.active)return drawing.up(e)
  if(touch&&touch.id===e.pointerId){
-  if(!touch.moved&&e.type==='pointerup')beginBrush(e)
+  if(!touch.moved&&e.type==='pointerup'){
+   if(fishing.active)fishing.castOrReel()
+   else beginBrush(e)
+  }
   touch=null
  }
  finish()
 }
 canvas.onwheel=e=>{
  e.preventDefault()
- if(photos.active)return
+ if(photos.active||fishing.active)return
  if(drawing.active&&!stretch.active)return drawing.wheel(e)
  radius=clamp(radius-Math.sign(e.deltaY)*.25,.25,2);updateBrush()
 }
@@ -613,6 +648,14 @@ document.onpointerlockchange=()=>{
  $('look').textContent=document.pointerLockElement?'Esc · Release':'F · Mouse look'
 }
 $('home').onclick=()=>{dialog.close();home()}
+$('unstick').onclick=()=>{
+ dialog.close();resetInput();stretch.leave();advanceFall(true)
+ const p=camera.position
+ const point=clearLanding(p.x,p.z,originalLevel(p.x,p.z)-1,10)
+ if(!point){notice('Try Back home or Undo');return}
+ settlePlayer(point);mode();wake();draw()
+ notice('Back on open ground')
+}
 $('done').onclick=()=>dialog.close()
 $('journalOpen').onclick=()=>{dialog.close();showPanel(true)}
 function showPanel(album){
@@ -626,11 +669,11 @@ function showPanel(album){
 }
 $('help').onclick=()=>showPanel(false)
 $('new').onclick=()=>{
- if(!ready||!confirm('Replace this island, its sculpting changes and wildlife photos?'))return
+ if(!ready||!confirm('Replace this island, its sculpting changes, food, pets and wildlife photos?'))return
  if(!db)return location.reload()
  const tx=db.transaction('world','readwrite')
  tx.objectStore('world').clear()
- tx.oncomplete=()=>{photos.clear();try{localStorage.removeItem(journalKey)}catch{};location.reload()}
+ tx.oncomplete=()=>{photos.clear();forage.clear();try{localStorage.removeItem(journalKey)}catch{};location.reload()}
 }
 // Sample the editable field directly so newly sculpted tunnels and ledges
 // take effect immediately, independent of the render distance.
@@ -708,14 +751,88 @@ function clearViewHeight(p){
  }
  return clear
 }
-// Undo or a collapsing roof can restore matter around a stationary player.
+// Keep a short trail of actual grounded steps. If undo or a collapse
+// embeds the player, prefer the side they came from, not the roof above.
+const footsteps=[]
+let stalled=0
+function rememberStep(){
+ if(!grounded||flying)return
+ const p=camera.position,last=footsteps.at(-1)
+ if(last&&Math.hypot(p.x-last.x,bodyY-last.y,p.z-last.z)<.19)return
+ footsteps.push({x:p.x,y:bodyY,z:p.z,compact:ducked})
+ if(footsteps.length>18)footsteps.shift()
+}
+function settlePlayer(point,compact=false){
+ bodyY=point.y;ducked=compact;duckUntil=compact?.35:0
+ camera.position.set(point.x,viewHeight(),point.z)
+ flying=false;velocity=0;grounded=true;lastSpace=-Infinity
+ footsteps.length=0;stalled=0;rememberStep()
+}
 function recoverPlayer(){
  if(drawing.active)return
  const p=camera.position
- if(blocked(p.x,bodyY,p.z)){
-  while(bodyY<H/4+2&&blocked(p.x,bodyY,p.z))bodyY+=.125
-  p.y=viewHeight();velocity=0
- }else p.y=clearViewHeight(p)
+ if(!blocked(p.x,bodyY,p.z)){p.y=clearViewHeight(p);return}
+ if(!ducked&&!blocked(p.x,bodyY,p.z,true)){
+  ducked=true;duckUntil=.35;p.y=viewHeight();return
+ }
+ for(let i=footsteps.length-1;i>=0;i--){
+  const step=footsteps[i]
+  if(Math.hypot(step.x-p.x,step.y-bodyY,step.z-p.z)>2.5)break
+  if(blocked(step.x,step.y,step.z,step.compact)||!blocked(step.x,step.y-.22,step.z,step.compact))continue
+  settlePlayer(step,step.compact)
+  notice('Stepped back to clear space')
+  return
+ }
+ // No prior footing survives, e.g. the player restored a whole hill.
+ while(bodyY<H/4+2&&blocked(p.x,bodyY,p.z))bodyY+=.125
+ p.y=viewHeight();velocity=0
+}
+function originalLevel(x,z){
+ const i=index(Math.round(x*4),0,Math.round(z*4))
+ let y=0
+ while(y<64&&baseSample(i+y*Y)[0]>0)y++
+ return y/4+eye
+}
+// A freshly drawn ring can seal the spawn without changing its floor.
+function hasExit(x,y,z){
+ for(let n=0;n<12;n++){
+  const dx=Math.cos(n*Math.PI/6),dz=Math.sin(n*Math.PI/6)
+  let distance=.18
+  while(distance<1.9&&!solid(x+dx*distance,y-eye+1.04,z+dz*distance))distance+=.125
+  if(distance>=1.9)return true
+ }
+ return false
+}
+// Only on an explicit rescue or when choosing a new Walk spawn. Seek
+// dry, supported ground with headroom and space for more than one step.
+// Ordinary movement never calls this search to get past a wall.
+function clearLanding(x,z,minimum,reach=3){
+ let fallback=null
+ for(const radius of [1.25,1.75,2.5,3,4,6,8,10]){
+  if(radius>reach)break
+  for(let n=0;n<12;n++){
+   const angle=n*Math.PI/6
+   const u=Math.round((x+Math.cos(angle)*radius)*4),v=Math.round((z+Math.sin(angle)*radius)*4)
+   if(u<low+6||v<low+6||u>=high-6||v>=high-6)continue
+   const i=index(u,0,v)
+   let h=H-1
+   while(h>=0&&valueAt(i+h*Y)<=0)h--
+   const tx=u/4,tz=v/4,above=(h+1)/4+eye+.25
+   if(above<minimum||above<sea+eye+.25||blocked(tx,above,tz,false))continue
+   const upper=groundBetween(tx,tz,above-.62,above,false)
+   if(upper<minimum||!solid(tx,upper-eye-.18,tz))continue
+   let ways=0
+   for(const [dx,dz] of [[1,0],[-1,0],[0,1],[0,-1]]){
+    if([.35,.75].every(d=>!blocked(tx+d*dx,upper+.2,tz+d*dz,false)&&
+       solid(tx+d*dx,upper-eye-.4,tz+d*dz)))ways++
+   }
+   if(ways<2||!hasExit(tx,upper,tz))continue
+   const point=new T.Vector3(tx,upper,tz)
+   if(upper<originalLevel(tx,tz)+1)return point
+   fallback??=point
+  }
+ }
+ return fallback
 }
 function blocked(x,y,z,compact=ducked){
  for(let n=0;n<=8;n++){
@@ -734,10 +851,15 @@ function guideThrough(p,dir,dt){
  const length=Math.hypot(dir.x,dir.z)
  if(!length)return
  const x=dir.x/length,z=dir.z/length
- for(let n=1;n<=7;n++)for(const side of [1,-1]){
+ for(let n=1;n<=9;n++)for(const side of [1,-1]){
   const reach=n*.04*side
   const tx=p.x-z*reach,tz=p.z+x*reach
-  if(blocked(tx,bodyY,tz)||blocked(tx+x*.12,bodyY,tz+z*.12))continue
+  if(blocked(tx,bodyY,tz))continue
+  // The opening may have a raised sill as well as a low lintel. A
+  // shoulder probe at foot height alone rejects every such opening.
+  const nx=tx+x*.12,nz=tz+z*.12
+  if(blocked(nx,bodyY,nz)&&(!grounded||solid(nx,bodyY-eye+1.06,nz)||
+     blocked(nx,bodyY,nz,true)&&stepHeight(nx,nz,tx,tz,true)===null))continue
   const slide=side*Math.min(n*.04,dt*3)
   const nextX=p.x-z*slide,nextZ=p.z+x*slide
   if(!blocked(nextX,bodyY,nextZ)){
@@ -766,29 +888,32 @@ function jump(){
 }
 // Keep collision height independent of eye smoothing. Resolve the smallest
 // step that clears a slope instead of always adding a full step.
-function groundBetween(x,z,low,high){
+function groundBetween(x,z,low,high,compact=ducked){
  for(let i=0;i<7;i++){
   const mid=(low+high)*.5
-  if(blocked(x,mid,z))low=mid
+  if(blocked(x,mid,z,compact))low=mid
   else high=mid
  }
  return high
 }
 // Scan upward in small increments so a low ceiling cannot be skipped.
-function stepUp(x,z,fromX,fromZ){
+function stepHeight(x,z,fromX,fromZ,compact){
  // Probe beyond the interpolated lip so a tall wall cannot be climbed
  // as a sequence of tiny steps across a single grid cell.
  const dx=Math.sign(x-fromX)*.24,dz=Math.sign(z-fromZ)*.24
- if(solid(x+dx*1.75,bodyY-eye+1.06,z+dz*1.75))return false
+ if(solid(x+dx*1.75,bodyY-eye+1.06,z+dz*1.75))return null
  for(let n=1;n<=10;n++){
   const y=bodyY+n*.1
-  if(blocked(fromX,y,fromZ))break
-  if(!blocked(x,y,z)){
-   bodyY=groundBetween(x,z,y-.1,y)
-   return true
-  }
+  if(blocked(fromX,y,fromZ,compact))break
+  if(!blocked(x,y,z,compact))return groundBetween(x,z,y-.1,y,compact)
  }
- return false
+ return null
+}
+function stepUp(x,z,fromX,fromZ){
+ const next=stepHeight(x,z,fromX,fromZ,ducked)
+ if(next===null)return false
+ bodyY=next
+ return true
 }
 function physics(dt){
  const p=camera.position
@@ -797,7 +922,7 @@ function physics(dt){
  const sprint=!flying&&(keys.has('shift')||padSprint)&&(!metered()||!exhausted)&&!ducked
  dir.multiplyScalar(dt*(padId===null?1:.55)*(flying?(keys.has('e')?22:9):ducked?2.8:sprint?7:4.5))
  duckUntil=Math.max(0,duckUntil-dt)
- if(keys.has('c'))ducked=true
+ if(keys.has('c')&&!blocked(p.x,bodyY,p.z,true))ducked=true
  else if(ducked&&!duckUntil&&!blocked(p.x,bodyY,p.z,false))ducked=false
  const before=bodyY,startX=p.x,startZ=p.z
  for(const axis of ['x','z']){
@@ -822,9 +947,13 @@ function physics(dt){
  velocity=flying?0:Math.max(-13,velocity-gravity*dt)
  const dy=flying?dir.y:velocity*dt
  const follow=grounded&&!flying&&velocity<=0
- const below=bodyY+(follow?-.42:dy)
- if((follow||dy<0)&&blocked(p.x,below,p.z)){
-  bodyY=groundBetween(p.x,p.z,below,bodyY)
+ // A curved cavity can touch the shoulder for only a few millimetres.
+ // Test the actual descent before the longer terrain-following probe;
+ // a clear point 42 cm below does not guarantee the next step is clear.
+ const below=bodyY+dy
+ const lands=dy<0&&blocked(p.x,below,p.z)
+ if(lands||follow&&blocked(p.x,bodyY-.42,p.z)){
+  bodyY=groundBetween(p.x,p.z,lands?below:bodyY-.42,bodyY)
   grounded=!flying
   velocity=0
  }else if(dy>0&&blocked(p.x,bodyY+dy,p.z)){
@@ -836,11 +965,19 @@ function physics(dt){
  if(!grounded)p.y+=bodyY-before
  p.y+=(viewHeight()-p.y)*(1-Math.exp(-dt*14))
  p.y=clearViewHeight(p)
+ rememberStep()
+ if(grounded&&p.x===startX&&p.z===startZ&&(dir.x||dir.z)){
+  if(stalled<1.2&&stalled+dt>=1.2&&bodyY<originalLevel(p.x,p.z)-1.25)
+   notice('Stuck? Choose More → Get unstuck')
+  stalled+=dt
+ }else stalled=0
  if(bodyY<floorY/4)home()
 }
 function move(now){
  if(drawing.active){moving=false;return}
- let dt=Math.min(.1,(now-previousTime)/1000)
+ // A frame timestamp can precede an edit that just woke physics. Still
+ // check support once so a cut beneath the feet starts a fall immediately.
+ let dt=clamp((now-previousTime)/1000,.001,.1)
  previousTime=now
  while(dt>0){physics(Math.min(.008,dt));dt-=.008}
  mode();meters();draw()
@@ -861,9 +998,17 @@ onkeydown=e=>{
   if(k==='escape'&&!document.pointerLockElement){photos.toggle();return}
   if(!['w','a','s','d','f','h','c','e',' ','shift'].includes(k))return
  }
+ if(fishing.active){
+  if(k==='escape'){fishing.leave();draw();return}
+  if(k==='enter'||k===' '){e.preventDefault();fishing.castOrReel();return}
+  if(k==='h')fishing.leave()
+  else if(!['w','a','s','d','l','f','v','c','shift'].includes(k))return
+ }
  if(k==='v'){stretch.toggle();return}
  if(k==='escape'&&stretch.active){stretch.cancel();return}
  if(k==='g'&&!stretch.active){eatNearby();return}
+ if(k==='x'&&!stretch.active&&!drawing.active){forage.pick();return}
+ if(k==='t'&&!stretch.active&&!drawing.active){forage.feed();return}
  if(drawing.active&&k===' '){e.preventDefault();keys.add(k);return}
  if(drawing.active&&!['alt','z','h'].includes(k)&&!/^[1-8]$/.test(k))return
  if(k===' '||k==='alt'||k==='z')e.preventDefault()
@@ -908,8 +1053,10 @@ pad.onpointermove=e=>{
 pad.onpointerup=pad.onpointercancel=pad.onlostpointercapture=e=>{
  if(e.pointerId===padId)stopPad()
 }
-function resetInput(){
- stopPad();keys.clear();aimStart=touch=null;drawing.release();photos.cancel();finish();updateSelection();clearNotice()
+function resetInput(keepFishing=false){
+ stopPad();keys.clear();aimStart=touch=null;drawing.release();photos.cancel()
+ if(keepFishing!==true)fishing.leave()
+ finish();updateSelection();clearNotice()
 }
 onblur=resetInput
 onpagehide=()=>{resetInput();advanceFall(true)}

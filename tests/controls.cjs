@@ -15,8 +15,10 @@ async function check(browser,mobile){
  assert.match(await note(),/full/)
  assert.equal(await meals(),0)
 
- // The first encounter uses an ordinary spawn and the real movement loop.
- // Neither a test-only hunger value nor direct calls to eatNearby are needed.
+ // The first meal in free play uses a real patch and the movement loop.
+ // No test-only hunger value or direct calls to eatNearby are needed.
+ await press('pick')
+ assert.match(await note(),/Picked 2 (berries|mushrooms)/)
  if(mobile){
   const touch=await p.context().newCDPSession(p)
   const r=await p.locator('#pad').boundingBox()
@@ -29,20 +31,26 @@ async function check(browser,mobile){
  assert(before<100)
  if(mobile)await press('eat')
  else await p.keyboard.press('g')
- assert.match(await note(),/Ate (rabbit|fox|chick|penguin|sheep).*\+\d+ stamina.*100%/)
+ assert.match(await note(),/Ate (berry|mushroom).*\+\d+ stamina.*100%/)
  assert.equal(await p.evaluate(()=>stamina),100)
- assert.equal(await meals(),1)
+ assert.equal(await meals(),0)
  assert(await p.locator('#mass').isVisible()&&await p.locator('#energy').isVisible())
  assert.match(await p.locator('#amount').innerText(),/Free/)
  assert.equal(await p.locator('#points').innerText(),'100%')
  await p.keyboard.press('g')
- assert.equal(await meals(),1)
+ assert.equal(await meals(),0)
  assert.match(await note(),/full/)
  if(mobile){
   assert.deepEqual(errors,[])
   console.log('Touch pad sprint and Eat passed')
   return p.close()
  }
+ // Finish the second snack before testing the optional challenge.
+ await p.waitForFunction(()=>grounded&&performance.now()-lastSpace>350)
+ await p.keyboard.press('Space')
+ await p.waitForFunction(()=>stamina<100)
+ await p.keyboard.press('g')
+ assert.match(await note(),/Ate (berry|mushroom)/)
  await p.waitForFunction(()=>grounded)
  await press('view')
  // The toolbar never overrides the physical mouse buttons. Panning and
@@ -98,7 +106,7 @@ async function check(browser,mobile){
  await p.keyboard.press('v');await p.keyboard.press('g');await p.keyboard.press('v')
  assert(await p.evaluate(()=>stamina===10&&animals[1].model.visible))
  await press('eat')
- assert.match(await note(),/Ate fox.*\+35 stamina.*45%/)
+ assert.match(await note(),/Ate wild fox.*\+35 stamina.*45%/)
  assert(await p.evaluate(()=>stamina===45&&!exhausted&&!animals[1].model.visible))
  await p.keyboard.press('g')
  assert.match(await note(),/clear view/)

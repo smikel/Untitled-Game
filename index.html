@@ -34,7 +34,38 @@ footer svg{stroke-width:3;width:25px;height:25px}
 #notice:not([hidden])~#hint{display:none}
 #eat{pointer-events:auto;width:100%;margin-top:8px;color:white;background:#117654;font-size:14px;padding:7px}
 #eat .mouseKey{font-size:12px}
-.stretching #eat{display:none}
+.stretching :is(#eat,#foraging),.fishing :is(footer,#eat,#foraging,#hint,#notice,#aim,#call),body:not(.walking) #foraging{display:none}
+#foraging{position:absolute;top:max(73px,calc(env(safe-area-inset-top) + 59px));right:max(15px,env(safe-area-inset-right));display:grid;justify-items:end;gap:7px;width:min(176px,calc(100% - 210px));pointer-events:none}
+#foraging button,#pouch,#fishingHud{background:var(--paper);box-shadow:var(--shadow);border:1px solid var(--rim);font-size:14px}
+#foraging button{pointer-events:auto;padding:7px 12px;gap:5px}
+#foraging svg,#release svg{width:19px;height:19px;stroke:none;fill:#be3152}
+#pick{order:-1}
+@media(min-width:540px){#foraging{width:214px}}
+#foraging #feed,#release{background:#fff0f0;color:#882346}
+#feed span small{display:block;font-weight:600}
+#pouch{border-radius:12px;padding:6px 9px;text-align:right;font-size:12px}
+#release{width:100%;margin-bottom:14px}
+#foodStored{display:block;font-size:13px;text-align:center;margin-bottom:12px}
+#fishingHud{position:absolute;bottom:var(--bottom);left:50%;transform:translateX(-50%);padding:7px;border-radius:21px;text-align:center;width:max-content;max-width:calc(100% - 24px)}
+#fishNote{display:block;max-width:min(400px,85vw);margin:3px auto 9px}
+#cast{background:#117654;color:white;min-width:96px}
+#fishingHud button{padding:8px 12px;font-size:14px}
+@media(max-width:380px){
+ #resources{max-width:136px}
+ #foraging{width:calc(100% - 178px)}
+ #foraging button{font-size:13px;padding:7px 8px}
+}
+@media(max-height:510px){
+ #foraging{top:65px}
+ #foraging button{min-height:44px;padding:4px 9px}
+}
+@media(pointer:coarse){
+ .fishing #pad{bottom:calc(var(--bottom) + 134px)}
+}
+@media(pointer:coarse) and (orientation:landscape){
+ .fishing #pad{bottom:var(--bottom)}
+ #fishingHud{left:calc(50% + 55px);max-width:calc(100% - 155px)}
+}
 @media(pointer:coarse){.walking #notice{bottom:calc(var(--bottom) + 77px);left:auto;right:12px;max-width:calc(100% - 140px);transform:none;font-size:13px}}
 #add[aria-pressed=true]{background:#117654;color:#fff}
 #remove[aria-pressed=true]{background:#bd432f;color:#fff}
@@ -100,7 +131,7 @@ details button{font-size:13px;margin:3px 0;padding:8px 12px}
 #photoTools{display:flex;gap:4px;bottom:4%;pointer-events:auto;padding:6px}
 #shoot{background:#fff2c9;color:#153e44}
 #photoTools button{padding:11px 15px}
-body.framing :is(header,footer,#resources,#aim,#hint,#notice,#call,#pad,#saveAlert){display:none!important}
+body.framing :is(header,footer,#resources,#aim,#hint,#notice,#call,#pad,#saveAlert,#foraging){display:none!important}
 body.framing canvas{cursor:grab}
 body.framing canvas:active{cursor:grabbing}
 dialog h2{margin:0}
@@ -136,6 +167,21 @@ dialog.album{padding:15px}#plates{grid-template-columns:1fr}#plates figure{displ
  <label for="energy">Stamina</label><output id="points"></output><progress id="energy" max="100" value="100"></progress>
  <button id="eat" hidden><span id="eatLabel">Eat</span><span class="mouseKey" aria-hidden="true">G</span></button>
 </div>
+<aside id="foraging" aria-label="Food and pets" hidden>
+ <button id="feed" hidden>
+  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22C8 18 1 14 1 8a6 6 0 0 1 11-3 6 6 0 0 1 11 3c0 6-7 10-11 14"/></svg>
+  <span><span id="feedLabel">Feed</span><small id="offer"></small></span>
+  <span class="mouseKey" aria-hidden="true">T</span>
+ </button>
+ <button id="pick" hidden><span id="pickLabel">Pick berries</span><span class="mouseKey" aria-hidden="true">X</span></button>
+ <output id="pouch" hidden></output>
+</aside>
+<div id="fishingHud" hidden>
+ <div id="fishNote" role="status"></div>
+ <button id="shore">To shore</button>
+ <button id="cast">Cast</button>
+ <button id="stopFishing">Done</button>
+</div>
 <div id="saveAlert" role="status" hidden></div>
 <div id="pad" aria-label="Drag to walk"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v20M2 12h20M9 5l3-3 3 3M5 9l-3 3 3 3m14-6 3 3-3 3M9 19l3 3 3-3"/></svg></span></div>
 <div id="cameraHud" hidden>
@@ -169,12 +215,21 @@ dialog.album{padding:15px}#plates{grid-template-columns:1fr}#plates figure{displ
    <button id="home">Back home</button>
    <button id="journalBtn" disabled>Camera <span id="found">0/5</span></button>
    <button id="journalOpen">Photo album</button>
+   <button id="fish" aria-pressed="false" disabled>Go fishing</button>
+   <button id="unstick" class="walkOnly">Get unstuck</button>
   </div>
+  <output id="foodStored" hidden></output>
+  <button id="release" hidden>
+   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22C8 18 1 14 1 8a6 6 0 0 1 11-3 6 6 0 0 1 11 3c0 6-7 10-11 14"/></svg>
+   <span id="releaseLabel"></span>
+  </button>
   <details id="instructions">
    <summary>How to play</summary>
    <p>Left-click to remove and right-click to add in both Draw and Walk. On touch, pick Add or Remove, then tap or drag. Trace over the top to grow a wall. Undo fixes one whole stroke.</p>
-   <p>Draw can dig 6 m below the original ground. In Walk, dig within 6 m of you. Move the view with two fingers, a middle drag or Space and drag. Pinch or scroll to zoom. Walk lets you explore on foot. Choose Draw to come back.</p>
+   <p>Draw can dig 6 m below the original ground. In Walk, dig within 6 m of you. Move the view with two fingers, a middle drag or Space and drag. Pinch or scroll to zoom. Walk lets you explore on foot. If you fall in a hole, choose More → Get unstuck. Choose Draw to come back.</p>
    <p>Stretch (V) joins two solid spots with a strip of your material. Pick points 1–12 m apart and keep the rise at or below half the distance. Scroll to change the width. Pick Add or Remove to finish.</p>
+   <p>Want a pet? Walk up to berries or mushrooms. Choose Pick (X), then face an animal and choose Feed (T). A pink heart shows who follows you. Feed another to swap, or choose Let it roam in More. Current and former pets are safe.</p>
+   <p>Go fishing in More. Choose To shore if you need water. Cast, wait for a bite, then reel in your catch. You can eat fish or feed them to any animal.</p>
    <p>Camera (P) takes pictures of the island. Drag to aim. Look for rabbits, foxes, chicks, penguins and sheep, then open your album (J).</p>
   </details>
   <details class="walkOnly" id="advanced">
@@ -188,7 +243,7 @@ dialog.album{padding:15px}#plates{grid-template-columns:1fr}#plates figure{displ
    <p id="flight"></p>
    <p>Drag the pad to walk and the scene to look. Tap to sculpt. On a keyboard use WASD, F for mouse look, Esc to release, Shift to sprint, C to duck, Space to jump. Double-tap Space to fly. Space rises, Shift descends, E speeds up. H returns home.</p>
    <p>Hold left to remove, right to add. B toggles vertical or surface growth, Q smooths, R changes shape, 1–8 pick materials. Scroll for width. Alt snaps. Z undoes.</p>
-   <p>Sprint or jump to spend stamina. Push the thumb pad to its edge to sprint. Face an animal within 6 m and press G or tap Eat to recover up to 35 stamina. Rest also works. Only resource limits make low stamina slow you down or require digging for matter.</p>
+   <p>Sprint or jump to spend stamina. Push the thumb pad to its edge to sprint. Press G or tap Eat to use one berry, mushroom or fish for up to 35 stamina. Rest also works. With resource limits on, low stamina slows you down, building costs matter and you can eat nearby wild animals if your food runs out.</p>
   </details>
   <details id="islandSettings">
    <summary>Island</summary>
@@ -211,4 +266,7 @@ dialog.album{padding:15px}#plates{grid-template-columns:1fr}#plates figure{displ
 <script src="drawing.js"></script>
 <script src="bridge.js"></script>
 <script src="journal.js"></script>
+<script src="companion.js"></script>
+<script src="forage.js"></script>
+<script src="fishing.js"></script>
 <script src="matter.js"></script>

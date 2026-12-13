@@ -25,14 +25,18 @@ await p.reload();await p.waitForFunction(()=>ready)
 await p.locator('#view').click()
 await p.locator('#remove').click()
 assert.deepEqual(await state(),d)
+// Use the protected clearing seam. At z=64 a naturally generated
+// boulder (e.g. seed 36136) can already fill an entire quadrant.
+const counts=()=>p.evaluate(()=>['15,1,16','15,1,17','16,1,16','16,1,17'].map(key=>changed.get(key)?.size||0))
+const prior=await counts()
 await p.evaluate(()=>{
- brush.position.set(64,6,64)
+ brush.position.set(64,6,68)
  brush.visible=true
  button=2
  sculpt();finish()
 })
 const boundary=await state()
-assert(await p.evaluate(()=>['15,1,15','15,1,16','16,1,15','16,1,16'].every(key=>changed.has(key))))
+assert((await counts()).every((n,i)=>n>prior[i]))
 await p.reload();await p.waitForFunction(()=>ready)
 await p.locator('#view').click()
 await p.locator('#remove').click()

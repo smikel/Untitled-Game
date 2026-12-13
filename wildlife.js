@@ -1,4 +1,5 @@
-// Wildlife is transient. Animals sample the edited field without modifying it.
+// Positions are transient. Stable animal IDs keep a companion on its own
+// island without storing motion, touching terrain or creating extra animals.
 const animals=[]
 // The first three IDs are also the slots used by older photo albums.
 const penguin=3,sheep=4
@@ -44,7 +45,7 @@ function startWildlife(){
  }
  function makeSmallAnimal(model,head,feet,species){
   const rabbit=species===0,fox=species===1
-  const coat=rabbit?(Math.random()<.5?0xefe3cf:0xc4a18a):fox?0xf07a2a:0xffce42
+  const coat=rabbit?((seed+Math.floor(animals.length/animalNames.length))%2?0xefe3cf:0xc4a18a):fox?0xf07a2a:0xffce42
   part(model,coat,0,.26,0,.235,.22,fox?.46:.32)
   part(model,white,0,.23,.13,.19,.15,.21)
   head.position.set(0,.45,fox?.34:.22)
@@ -126,6 +127,7 @@ function startWildlife(){
  // One of each near home, another roaming further out. Keep ten animals.
  for(let i=0;i<2*animalNames.length;i++){
   const a=create(i%animalNames.length)
+  a.id=animalNames[a.species]+':'+Math.floor(i/animalNames.length)
   spawn(a,i<animalNames.length);animals.push(a)
  }
  let last=performance.now()
@@ -138,6 +140,11 @@ function startWildlife(){
   for(const a of animals){
    if(a.returnAfter>now)continue
    const p=a.model.position
+   if(a===companion.current){
+    companion.follow(dt,now)
+    if(a.model.visible)animate(a,p.x,a.base,p.z,dt)
+    visible=true;continue
+   }
    const dx=p.x-camera.position.x,dz=p.z-camera.position.z
    const range=Math.hypot(dx,dz)
    if(!a.model.visible||range>Math.max(22,scene.fog.far+1)){
@@ -160,6 +167,16 @@ function startWildlife(){
     if(ground(p.x,p.z,a.base)===null)spawn(a,false)
     continue
    }
+   animate(a,x,y,z,dt)
+   visible=true
+  }
+  companion.mark()
+  if(photos.active)photos.track()
+  updateCall(now)
+  if(visible&&!moving&&!falling&&button===null)renderer.render(scene,sceneCamera())
+ }
+ function animate(a,x,y,z,dt){
+   const p=a.model.position
    a.base=y;a.phase+=dt*(a.walk?9:2)
    a.model.rotation.y+=Math.atan2(Math.sin(a.heading-a.model.rotation.y),Math.cos(a.heading-a.model.rotation.y))*.35
    const hop=a.walk&&a.species===0?.135*Math.abs(Math.sin(a.phase)):0
@@ -172,11 +189,6 @@ function startWildlife(){
     a.head.rotation.x+=.78*graze
    }
    a.feet.forEach((foot,i)=>foot.rotation.x=a.walk?.55*Math.sin(a.phase+i*Math.PI):0)
-   visible=true
-  }
-  if(photos.active)photos.track()
-  updateCall(now)
-  if(visible&&!moving&&!falling&&button===null)renderer.render(scene,sceneCamera())
  }
  setInterval(tick,80)
 }
@@ -187,7 +199,7 @@ const calls=[['sniff sniff','squeak!','snuffle..'],['growl..','yip!','woof!'],['
  ['honk!','honk honk','awk!'],['baa!','baaa','baa baa']]
 let caller=null,previousCaller=null,nextCall=Infinity,expires=0
 function callPosition(a){
- if(!a.model.visible||drawing.active)return null
+ if(!a.model.visible||drawing.active||a===companion.current)return null
  const head=a.head.getWorldPosition(new THREE.Vector3())
  const distance=head.distanceTo(camera.position)
  if(distance>10)return null
@@ -237,47 +249,47 @@ function notice(text){
  $('notice').hidden=false
  noticeTimer=setTimeout(clearNotice,2400)
 }
-// Project against the actual screen, not a narrow cone that misses small
-// animals at your feet. The action and its label use the same target rules.
-function foodTarget(){
+// Score visible animals and food in the actual viewport. A wall blocks
+// interaction even before a pending terrain remesh has reached the screen.
+function visibleScore(point,range){
+ const distance=point.distanceTo(camera.position)
+ if(distance>range||distance<.1)return Infinity
+ const screen=point.clone().project(camera)
+ if(Math.abs(screen.x)>1||Math.abs(screen.y)>1||Math.abs(screen.z)>1)return Infinity
+ const probe=new T.Vector3()
+ for(let t=.08;t<distance;t+=.1){
+  probe.lerpVectors(camera.position,point,t/distance)
+  if(solid(probe.x,probe.y,probe.z))return Infinity
+ }
+ return Math.hypot(screen.x,screen.y)+distance*.08
+}
+function animalTarget(){
  camera.updateMatrixWorld()
  let chosen=null,best=Infinity
- const probe=new THREE.Vector3()
  for(const a of animals){
   if(!a.model.visible||a.returnAfter>performance.now())continue
-  const head=a.head.getWorldPosition(new THREE.Vector3())
-  const distance=head.distanceTo(camera.position)
-  if(distance>eatRange||distance<.1)continue
-  const point=head.clone().project(camera)
-  if(Math.abs(point.x)>1||Math.abs(point.y)>1||Math.abs(point.z)>1)continue
-  const score=Math.hypot(point.x,point.y)+distance*.08
-  if(score>=best)continue
-  let clear=true
-  for(let t=.08;t<distance;t+=.1){
-   probe.lerpVectors(camera.position,head,t/distance)
-   if(solid(probe.x,probe.y,probe.z)){clear=false;break}
-  }
-  if(clear){chosen=a;best=score}
+  const score=visibleScore(a.head.getWorldPosition(new T.Vector3()),eatRange)
+  if(score<best){chosen=a;best=score}
  }
  return chosen
 }
-function updateFoodAction(){
- if($('eat').hidden)return
- const a=foodTarget()
- const label=a?'Eat '+animalNames[a.species]:'Eat'
- if($('eatLabel').textContent!==label)$('eatLabel').textContent=label
-}
 function eatNearby(){
- if(photos.active||stretch.active||dialog.open)return
+ if(photos.active||stretch.active||fishing.active||dialog.open)return
  if(drawing.active)return notice('Choose Walk to eat after a run or jump.')
  if(stamina>=100)return notice('Stamina full · No need to eat')
- const chosen=foodTarget()
- if(!chosen)return notice('Get a clear view of an animal within '+eatRange+' m')
  const before=Math.floor(stamina)
- chosen.model.visible=false
- chosen.returnAfter=performance.now()+20000
+ let meal=forage.eat()
+ if(!meal){
+  if(!metered())return notice('Pick berries or mushrooms, or catch a fish')
+  const chosen=animalTarget()
+  if(!chosen)return notice('Get a clear view of an animal within '+eatRange+' m')
+  if(forage.friend(chosen))return notice('Friends are safe! Find berries or mushrooms.')
+  meal='wild '+animalNames[chosen.species]
+  chosen.model.visible=false
+  chosen.returnAfter=performance.now()+20000
+ }
  stamina=Math.min(100,stamina+35);exhausted=false
- meters();updateFoodAction()
- notice('Ate '+animalNames[chosen.species]+' · +'+(Math.floor(stamina)-before)+' stamina · '+Math.floor(stamina)+'%')
+ meters();forage.update()
+ notice('Ate '+meal+' · +'+(Math.floor(stamina)-before)+' stamina · '+Math.floor(stamina)+'%')
  draw()
 }

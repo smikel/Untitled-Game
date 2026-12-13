@@ -16,14 +16,29 @@ Each Draw stroke changes one 75 cm layer, even if you pause or double back. Let 
 
 **Try a fort:** Draw a tight zigzag for the floor. Trace around its edge, leaving a gap towards you. Trace the wall twice more. Choose **Walk** and go through your doorway. Choose **Draw** to return. The island starts in free play, with no resource limits.
 
+- **Stuck?** Choose **Walk → More → Get unstuck**. It looks for open, dry ground nearby and leaves your island and undo history alone. **Back home** also looks beside the starting spot if you have dug a hole there or enclosed it in walls.
 - In Walk, drag the thumb pad to move, drag the scene to look and tap to sculpt. On desktop, use WASD to move and F or middle drag to look around.
-- **More (•••)** holds the materials, Stretch, the camera, your album and the way home. Walking tools are available in Walk. A new island replaces the old one and its photos after confirmation.
+- **More (•••)** holds the materials, Stretch, fishing, the camera, your album and the way home. Walking tools are available in Walk. A new island replaces the old one, including your food, pet and photos, after confirmation.
+
+## Make a friend
+
+1. Choose **Walk**. Look for a pink berry bush or purple mushrooms in the clearing. Choose **Pick** (X) within 4.5 m. A patch gives you two snacks if you have room. Walk away and return to find more.
+2. Face a rabbit, fox, chick, penguin or sheep within 6 m. **Feed** (T) names the animal and shows what it will eat. One snack makes it your pet. No friendship meter or waiting.
+3. A pink heart shows which animal follows you. Feed another animal to swap, or choose **More → Let your pet roam**. Current and former pets are safe from Eat.
+
+The pet can still appear in your wildlife photos. It does not block walking or sculpting. If a wall goes up around it or you travel far away, it looks for safe dry ground near you. It can wait out of sight until there's room. Your active pet, friends and up to nine of each food stay with this island in the same browser when storage is available. Earlier islands start with an empty pocket.
+
+## Go fishing
+
+Choose **More → Go fishing**. Walk to blue water or choose **To shore** to visit an open bank. Choose **Cast**, watch the float and wait for **Reel in!**. The bite waits for you. Tap the button or the water, or press Space or Enter. **Done** or Escape leaves fishing. **More → Back home** returns you to the meadow.
+
+A catch gives you one fish. Eat it after a sprint or feed it to a new pet. Penguins prefer fish when you have one, but any food works for all five animals.
 
 ## Digging and eating
 
 - **Draw** stops at 6 m below each original ground column. **Walk** lets you dig deeper by moving closer: only matter within 6 m of your viewpoint can be removed, even by a large brush. The game tells you when you reach the limit. An entirely rejected cut leaves your reserve and undo history untouched.
-- **Stamina** drops when you jump or sprint in Walk. Hold Shift while moving or push the thumb pad to its outer edge to sprint. Rest, or face an animal within 6 m and press **G** or tap **Eat**. The button names the visible target; the result shows how much stamina you regained, up to 35. Full stamina or a blocked view means no animal is consumed.
-- Both meters stay visible during normal play. **∞ Free** means building costs nothing and low stamina never limits movement. For the optional challenge choose **Walk → More → Walking tools → Resource limits**. Digging then replenishes matter, building spends it and low stamina can limit jumping or sprinting. Draw stays free. Reloading keeps terrain and reserve but starts in free play.
+- **Stamina** drops when you jump or sprint in Walk. Hold Shift while moving or push the thumb pad to its outer edge to sprint. Rest, or press **G** or tap **Eat** to use one collected snack. The button names the food and the result shows how much stamina you regained, up to 35. You never eat at full stamina.
+- Both meters stay visible during normal play. **∞ Free** means building costs nothing and low stamina never limits movement. For the optional challenge choose **Walk → More → Walking tools → Resource limits**. Digging then replenishes matter, building spends it and low stamina can limit jumping or sprinting. In this mode only, an empty pocket lets you eat a visible wild animal within 6 m. An animal you have befriended is always protected. Draw stays free. Reloading keeps terrain and reserve but starts in free play.
 
 ## Stretch
 
@@ -44,7 +59,9 @@ The strip is 75 cm thick. The two ends must be 1–12 m apart horizontally, with
 | Space | Jump or double-tap to toggle flight |
 | Space, Shift, E in flight | Rise, descend, fly faster |
 | Left / right mouse | Remove / add in Draw and Walk |
-| G or Eat in Walk | Eat a visible nearby animal to restore stamina |
+| X or Pick in Walk | Collect nearby berries or mushrooms |
+| T or Feed in Walk | Give one snack to a visible animal to make it your pet |
+| G or Eat in Walk | Eat a snack to restore stamina |
 | B | Switch between vertical and surface building in Walk |
 | Wheel, R | Adjust radius, change shape in Walk |
 | Q while brushing, Alt | Smooth, snap to grid in Walk |
