@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en-AU">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#a5e1e6">
+  <title>Meadow Kitchen · Matter Meadows</title>
+  <link rel="stylesheet" href="kitchen.css">
+  <script defer src="art.js"></script>
+  <script defer src="kitchen.js"></script>
+</head>
+<body>
+  <div id="view" aria-hidden="true"></div>
+  <div id="table" aria-hidden="true"><div id="props"></div></div>
+  <main>
+    <header>
+      <h1>Meadow Kitchen</h1>
+      <button type="button" id="book" aria-haspopup="dialog"></button>
+    </header>
+    <nav aria-label="Choose a treat"></nav>
+    <div id="guide">
+      <div id="baker" aria-hidden="true"></div>
+      <h2 id="prompt" aria-live="polite"></h2>
+    </div>
+    <button type="button" id="plate">
+      <span id="dish"></span>
+      <span id="particles"></span>
+    </button>
+    <div id="tools" role="group" aria-label="Kitchen tools"></div>
+    <div id="actions"></div>
+    <p id="storage" hidden>Play for now. Saving isn't available in this browser.</p>
+  </main>
+  <dialog aria-labelledby="picnic-title">
+    <form method="dialog">
+      <button type="submit" aria-label="Close" id="close">×</button>
+    </form>
+    <h2 id="picnic-title">My picnic</h2>
+    <div id="collection"></div>
+    <p id="book-help"></p>
+  </dialog>
+</body>
+</html>
