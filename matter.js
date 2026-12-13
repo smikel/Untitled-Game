@@ -170,6 +170,8 @@ function meters(){
  $('mass').setAttribute('aria-valuetext',free?'Unlimited':$('amount').textContent)
  $('energy').value=stamina
  $('points').textContent=Math.floor(stamina)+'%'
+ $('resources').dataset.limited=String(!free)
+ $('resources').dataset.tired=String(stamina<100)
  $('resources').hidden=false
  if(stamina>=100||stretch.active||photos.active||drawing.active||fishing.active)$('eat').hidden=true
 }

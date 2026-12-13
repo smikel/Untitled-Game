@@ -17,7 +17,7 @@ async function play(browser,mobile){
  const walk=async(key,until)=>{
   if(mobile){
    const r=await p.locator('#pad').boundingBox()
-   await touch.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:r.x+(key==='a'?22:50),y:r.y+(key==='w'?22:50)}]})
+   await touch.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:r.x+r.width*(key==='a'?.22:.5),y:r.y+r.height*(key==='w'?.22:.5)}]})
   }else await p.keyboard.down(key)
   try{await p.waitForFunction(until,null,{timeout:9000})}
   finally{

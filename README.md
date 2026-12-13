@@ -43,6 +43,8 @@ A small bamboo grove sometimes grows on the starting island. Usually it is much 
 
 Not every grove has a panda. If a little bear is munching a sprig there, try the camera or offer one berry. A panda can be one of your two pets and goes back to its grove if you let it roam. It is never food. Its photo is a bonus: the same five ordinary animals still earn the Golden Lens. Your island remembers its grove, so reloading is not a new roll.
 
+The joystick and build controls share the bottom edge on phones. The free-mode meters are hidden there: Matter appears in Walk with resource limits on, and Stamina appears below full in that mode. The More menu explains both. Desktop keeps the existing visible bars.
+
 ## Go fishing
 
 Choose **More → Go fishing**. Walk to blue water or choose **To shore** to visit an open bank. **Cast**, then wait for a bite. Choose **Reel in!** when the dot is in the striped zone. The dot keeps sweeping back and forth; waiting is fine. Three mistimed presses let that fish go, and you can cast again right away. Tap the button or the water, or press Space or Enter. **Done** or Esc puts the rod away. Eat a fish or offer it to a penguin or fox to make friends. There is no bait to buy and the two-pet limit is unchanged.

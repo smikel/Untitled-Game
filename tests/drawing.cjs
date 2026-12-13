@@ -14,8 +14,8 @@ async function play(browser,mobile){
   const r=await p.locator('#'+id).boundingBox()
   assert(r.width>=44&&r.height>=44&&r.x>=0&&r.x+r.width<=width&&r.y>=0&&r.y+r.height<=height)
  }
- for(const id of ['resources','mass','energy'])assert(await p.locator('#'+id).isVisible())
- assert.match(await p.locator('#amount').innerText(),/Free/)
+ for(const id of ['resources','mass','energy'])assert.equal(await p.locator('#'+id).isVisible(),!mobile)
+ assert.match(await p.locator('#amount').textContent(),/Free/)
  for(const id of ['stretch','colors','journalBtn','advanced'])
   assert.equal(await p.locator('#'+id).isVisible(),false)
 
@@ -111,7 +111,7 @@ async function play(browser,mobile){
  const before=await p.evaluate(()=>bodyY)
  if(mobile){
   const r=await p.locator('#pad').boundingBox()
-  await send('touchStart',[[r.x+50,r.y+23]])
+  await send('touchStart',[[r.x+r.width/2,r.y+r.height*.23]])
  }else await p.keyboard.down('w')
  await p.waitForFunction(()=>camera.position.z<67.65,undefined,{timeout:8000})
  if(mobile)await send('touchEnd',[])

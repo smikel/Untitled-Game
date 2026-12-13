@@ -44,3 +44,7 @@ These are software WebGL browser tests, not playtests with a child or measuremen
 - After a bite, the player reels when the moving marker enters the striped zone. Waiting costs nothing; three wrong presses let the fish go. The first catch zone is generous, and reduced-motion uses a slower stepped marker. No bait, extra button or world-save change.
 - Fish are the preferred snack for penguins and foxes. The existing choice of other ordinary snacks remains if no fish are held, and pandas/squirrels keep their berry preference. A full two-pet roster does not spend food from a failed attempt.
 - Verified the regular desktop and reduced-motion 390px touch flows, water/reach, a miss without reward, a successful timed catch, three misses in succession, three cancellation paths, pouch limit, caught fish → fox → saved pet and reload. Fox and penguin feeding also checked at both widths with mixed snacks and a full roster. This was Chromium desktop and emulated touch, not a physical handset.
+
+## Compact phone controls
+
+Walking and building share a short bottom shelf. Food actions show close to it instead of taking a second area near the top, and the meters stay hidden on a free, idle phone. Limited Matter and depleted limited-mode stamina appear together in a compact card if both matter. Desktop retains the always-visible status. Touch regression checks at 320×640, 390×844 and 844×390 verified idle and active meters, tool sizes, fishing/movement clearance and the return to Draw.

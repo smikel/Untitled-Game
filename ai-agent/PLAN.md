@@ -32,3 +32,9 @@ Add squirrels around standing generated trees, not in the middle of builds. Reus
 - [x] Verify an early press or a miss cannot add food, waiting is safe, a three-miss attempt clears cleanly, and Escape, Done and mode changes remove the timing UI.
 - [x] Make caught fish a favourite offering for penguins and foxes without breaking the existing two-pet limit or other animal diets. Verify no consumption when a friendship cannot start.
 - [x] Verify desktop and touch, save/reload, a stocked pouch, including the full catch-to-fox flow. Publish only to the existing private playtest; preserve save keys and the separate panda playtest.
+
+## Compact phone controls
+
+- [x] Place Walk movement and the three build tools on one bottom shelf (touch targets stay at least 44 px). Keep optional tools in More and action prompts contextual.
+- [x] Hide the idle phone meters. Matter appears in Walk when limits apply; Stamina appears when below full in that mode. Keep Eat available with a snack and leave desktop meters visible. Add a reminder in More.
+- [x] Check compact portrait and short landscape, with no overlap between movement, editing, contextual actions or fishing controls.

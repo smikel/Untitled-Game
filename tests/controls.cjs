@@ -22,7 +22,7 @@ async function check(browser,mobile){
  if(mobile){
   const touch=await p.context().newCDPSession(p)
   const r=await p.locator('#pad').boundingBox()
-  await touch.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:r.x+50,y:r.y+3}]})
+  await touch.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:r.x+r.width/2,y:r.y+3}]})
   await p.waitForFunction(()=>stamina<99)
   await touch.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]})
  }else await p.keyboard.press('Space')
@@ -34,9 +34,14 @@ async function check(browser,mobile){
  assert.match(await note(),/Ate (berry|mushroom).*\+\d+ stamina.*100%/)
  assert.equal(await p.evaluate(()=>stamina),100)
  assert.equal(await meals(),0)
- assert(await p.locator('#mass').isVisible()&&await p.locator('#energy').isVisible())
- assert.match(await p.locator('#amount').innerText(),/Free/)
- assert.equal(await p.locator('#points').innerText(),'100%')
+ if(mobile){
+  assert(await p.locator('#mass').isHidden()&&await p.locator('#energy').isHidden())
+  assert(await p.locator('#resources').isHidden())
+ }else{
+  assert(await p.locator('#mass').isVisible()&&await p.locator('#energy').isVisible())
+ }
+ assert.match(await p.locator('#amount').textContent(),/Free/)
+ assert.equal(await p.locator('#points').textContent(),'100%')
  await p.keyboard.press('g')
  assert.equal(await meals(),0)
  assert.match(await note(),/full/)

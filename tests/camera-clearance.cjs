@@ -21,7 +21,7 @@ async function check(browser,touch){
  async function walk(key,until){
   if(touch){
    const pad=await p.locator('#pad').boundingBox()
-   await send('touchStart',pad.x+(key==='w'?50:78),pad.y+(key==='w'?22:50))
+   await send('touchStart',pad.x+pad.width*(key==='w'?.5:.78),pad.y+pad.height*(key==='w'?.22:.5))
   }else await p.keyboard.down(key)
   await p.waitForFunction(until,undefined,{timeout:8000})
   await p.waitForTimeout(420)

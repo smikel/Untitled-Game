@@ -70,7 +70,7 @@ async function play(browser,mobile){
   const [start,positions]=await p.evaluate(()=>[camera.position.z,companion.pets.map(a=>a.model.position.z)])
   if(mobile){
    const r=await p.locator('#pad').boundingBox()
-   await touch.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:r.x+50,y:r.y+78}]})
+   await touch.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:r.x+r.width*.5,y:r.y+r.height*.78}]})
   }else await p.keyboard.down('s')
   await p.waitForFunction(z=>camera.position.z>z+3.2,start,{timeout:9000})
   if(mobile)await touch.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]})
