@@ -353,7 +353,6 @@ const forage=createForage()
 const fishing=createFishing()
 $('pick').onclick=forage.pick
 $('feed').onclick=forage.feed
-$('release').onclick=forage.release
 $('fish').onclick=()=>{
  dialog.close();resetInput();stretch.leave()
  if(drawing.active)drawing.toggle()

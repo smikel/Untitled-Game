@@ -38,13 +38,15 @@ footer svg{stroke-width:3;width:25px;height:25px}
 #foraging{position:absolute;top:max(73px,calc(env(safe-area-inset-top) + 59px));right:max(15px,env(safe-area-inset-right));display:grid;justify-items:end;gap:7px;width:min(176px,calc(100% - 210px));pointer-events:none}
 #foraging button,#pouch,#fishingHud{background:var(--paper);box-shadow:var(--shadow);border:1px solid var(--rim);font-size:14px}
 #foraging button{pointer-events:auto;padding:7px 12px;gap:5px}
-#foraging svg,#release svg{width:19px;height:19px;stroke:none;fill:#be3152}
+#foraging svg{width:19px;height:19px;stroke:none;fill:#be3152}
 #pick{order:-1}
 @media(min-width:540px){#foraging{width:214px}}
-#foraging #feed,#release{background:#fff0f0;color:#882346}
+#foraging #feed,#petList button{background:#fff0f0;color:#882346}
 #feed span small{display:block;font-weight:600}
 #pouch{border-radius:12px;padding:6px 9px;text-align:right;font-size:12px}
-#release{width:100%;margin-bottom:14px}
+#petList{display:grid;gap:7px;margin-bottom:14px}
+#petList p{margin:0;text-align:center;font-size:13px}
+#petList button::before{content:"♥";color:var(--heart);font:900 22px/1 system-ui}
 #foodStored{display:block;font-size:13px;text-align:center;margin-bottom:12px}
 #fishingHud{position:absolute;bottom:var(--bottom);left:50%;transform:translateX(-50%);padding:7px;border-radius:21px;text-align:center;width:max-content;max-width:calc(100% - 24px)}
 #fishNote{display:block;max-width:min(400px,85vw);margin:3px auto 9px}
@@ -219,16 +221,13 @@ dialog.album{padding:15px}#plates{grid-template-columns:1fr}#plates figure{displ
    <button id="unstick" class="walkOnly">Get unstuck</button>
   </div>
   <output id="foodStored" hidden></output>
-  <button id="release" hidden>
-   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22C8 18 1 14 1 8a6 6 0 0 1 11-3 6 6 0 0 1 11 3c0 6-7 10-11 14"/></svg>
-   <span id="releaseLabel"></span>
-  </button>
+  <div id="petList" role="group" aria-label="Your pets" hidden></div>
   <details id="instructions">
    <summary>How to play</summary>
    <p>Left-click to remove and right-click to add in both Draw and Walk. On touch, pick Add or Remove, then tap or drag. Trace over the top to grow a wall. Undo fixes one whole stroke.</p>
    <p>Draw can dig 6 m below the original ground. In Walk, dig within 6 m of you. Move the view with two fingers, a middle drag or Space and drag. Pinch or scroll to zoom. Walk lets you explore on foot. If you fall in a hole, choose More → Get unstuck. Choose Draw to come back.</p>
    <p>Stretch (V) joins two solid spots with a strip of your material. Pick points 1–12 m apart and keep the rise at or below half the distance. Scroll to change the width. Pick Add or Remove to finish.</p>
-   <p>Want a pet? Walk up to berries or mushrooms. Choose Pick (X), then face an animal and choose Feed (T). A pink heart shows who follows you. Feed another to swap, or choose Let it roam in More. Current and former pets are safe.</p>
+   <p>Want a pet? Walk up to berries or mushrooms. Choose Pick (X), then face an animal and choose Feed (T). Up to two animals can follow you. Look for their hearts. In More, choose which pet to let roam by its coat colour and heart. Current and former pets are safe.</p>
    <p>Go fishing in More. Choose To shore if you need water. Cast, wait for a bite, then reel in your catch. You can eat fish or feed them to any animal.</p>
    <p>Camera (P) takes pictures of the island. Drag to aim. Look for rabbits, foxes, chicks, penguins and sheep, then open your album (J).</p>
   </details>

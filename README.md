@@ -18,15 +18,16 @@ Each Draw stroke changes one 75 cm layer, even if you pause or double back. Let 
 
 - **Stuck?** Choose **Walk → More → Get unstuck**. It looks for open, dry ground nearby and leaves your island and undo history alone. **Back home** also looks beside the starting spot if you have dug a hole there or enclosed it in walls.
 - In Walk, drag the thumb pad to move, drag the scene to look and tap to sculpt. On desktop, use WASD to move and F or middle drag to look around.
-- **More (•••)** holds the materials, Stretch, fishing, the camera, your album and the way home. Walking tools are available in Walk. A new island replaces the old one, including your food, pet and photos, after confirmation.
+- **More (•••)** holds the materials, Stretch, fishing, the camera, your album and the way home. Walking tools are available in Walk. A new island replaces the old one, including your food, pets and photos, after confirmation.
 
-## Make a friend
+## Make two friends
 
 1. Choose **Walk**. Look for a pink berry bush or purple mushrooms in the clearing. Choose **Pick** (X) within 4.5 m. A patch gives you two snacks if you have room. Walk away and return to find more.
 2. Face a rabbit, fox, chick, penguin or sheep within 6 m. **Feed** (T) names the animal and shows what it will eat. One snack makes it your pet. No friendship meter or waiting.
-3. A pink heart shows which animal follows you. Feed another animal to swap, or choose **More → Let your pet roam**. Current and former pets are safe from Eat.
+3. Feed a second animal to have **two pets** follow you. Look for a pink and a purple heart. You can have two of the same species: each has its own stable shade, such as a tan rabbit and a cream rabbit.
+4. To change pets, choose **More** and tap the button naming the pet you want to let roam. Check the coat colour and heart to tell them apart. If both spots are taken, pressing T or the pets button opens this list instead of spending food or replacing anyone. Current and former pets are safe from Eat.
 
-The pet can still appear in your wildlife photos. It does not block walking or sculpting. If a wall goes up around it or you travel far away, it looks for safe dry ground near you. It can wait out of sight until there's room. Your active pet, friends and up to nine of each food stay with this island in the same browser when storage is available. Earlier islands start with an empty pocket.
+Your pets can still appear in wildlife photos, without the hearts. They don't block walking or sculpting. Each pet looks for safe dry ground near you if you travel far away or build around it. It can wait out of sight until there's room. Both pets, old friends and up to nine of each food stay with the island in this browser when storage is available. Earlier one-pet saves keep their pet and snacks.
 
 ## Go fishing
 

@@ -12,8 +12,17 @@ function startWildlife(){
   return m
  }
  const dark=0x302537,white=0xfff5d9
- function makePenguin(model,head,feet){
-  const navy=0x1c3048,orange=0xff8c24
+ // Related shades, not random tints. The stable island + animal index
+ // also preserves the two rabbit coats used by earlier islands.
+ const shades=[
+  [['tan',0xc4a18a],['cream',0xefe3cf]],
+  [['ginger',0xf07a2a],['rust',0xd95d31]],
+  [['gold',0xffce42],['lemon',0xffe073]],
+  [['navy',0x1c3048],['slate',0x394c66]],
+  [['ivory',0xfff6dd],['oat',0xe4d4ba]]
+ ]
+ function makePenguin(model,head,feet,navy){
+  const orange=0xff8c24
   part(model,navy,0,.39,0,.27,.366,.235)
   part(model,white,0,.365,.109,.214,.29,.154)
   head.position.set(0,.681,.025)
@@ -26,8 +35,8 @@ function startWildlife(){
   }
   part(head,orange,0,-.045,.254,.095,.109,.055,point).rotation.x=Math.PI/2
  }
- function makeSheep(model,head,feet){
-  const fleece=0xfff6dd,face=0x765857
+ function makeSheep(model,head,feet,fleece){
+  const face=0x765857
   part(model,fleece,0,.452,0,.354,.292,.49)
   for(const side of [-1,1]){
    for(const z of [-.222,.222]){
@@ -43,9 +52,8 @@ function startWildlife(){
   part(head,fleece,0,.153,0,.224,.123,.192)
   part(head,0xf9aa97,0,-.085,.184,.084,.05,.053)
  }
- function makeSmallAnimal(model,head,feet,species){
+ function makeSmallAnimal(model,head,feet,species,coat){
   const rabbit=species===0,fox=species===1
-  const coat=rabbit?((seed+Math.floor(animals.length/animalNames.length))%2?0xefe3cf:0xc4a18a):fox?0xf07a2a:0xffce42
   part(model,coat,0,.26,0,.235,.22,fox?.46:.32)
   part(model,white,0,.23,.13,.19,.15,.21)
   head.position.set(0,.45,fox?.34:.22)
@@ -70,13 +78,14 @@ function startWildlife(){
   }
   model.scale.setScalar(fox?1.1:rabbit?.86:.7)
  }
- function create(species){
+ function create(species,number){
+  const [shade,coat]=shades[species][(seed+number)%2]
   const model=new T.Group(),head=new T.Group(),feet=[]
   scene.add(model);model.add(head)
-  if(species===penguin)makePenguin(model,head,feet)
-  else if(species===sheep)makeSheep(model,head,feet)
-  else makeSmallAnimal(model,head,feet,species)
-  return {model,head,feet,species,heading:Math.random()*6.28,phase:0,time:0}
+  if(species===penguin)makePenguin(model,head,feet,coat)
+  else if(species===sheep)makeSheep(model,head,feet,coat)
+  else makeSmallAnimal(model,head,feet,species,coat)
+  return {model,head,feet,species,shade,id:animalNames[species]+':'+number,heading:Math.random()*6.28,phase:0,time:0}
  }
  // Search from above the feet, rejecting cliffs, submerged ground and walls.
  function ground(x,z,y){
@@ -126,8 +135,7 @@ function startWildlife(){
  }
  // One of each near home, another roaming further out. Keep ten animals.
  for(let i=0;i<2*animalNames.length;i++){
-  const a=create(i%animalNames.length)
-  a.id=animalNames[a.species]+':'+Math.floor(i/animalNames.length)
+  const a=create(i%animalNames.length,Math.floor(i/animalNames.length))
   spawn(a,i<animalNames.length);animals.push(a)
  }
  let last=performance.now()
@@ -140,8 +148,8 @@ function startWildlife(){
   for(const a of animals){
    if(a.returnAfter>now)continue
    const p=a.model.position
-   if(a===companion.current){
-    companion.follow(dt,now)
+   if(companion.has(a)){
+    companion.follow(a,dt,now)
     if(a.model.visible)animate(a,p.x,a.base,p.z,dt)
     visible=true;continue
    }
@@ -199,7 +207,7 @@ const calls=[['sniff sniff','squeak!','snuffle..'],['growl..','yip!','woof!'],['
  ['honk!','honk honk','awk!'],['baa!','baaa','baa baa']]
 let caller=null,previousCaller=null,nextCall=Infinity,expires=0
 function callPosition(a){
- if(!a.model.visible||drawing.active||a===companion.current)return null
+ if(!a.model.visible||drawing.active||companion.has(a))return null
  const head=a.head.getWorldPosition(new THREE.Vector3())
  const distance=head.distanceTo(camera.position)
  if(distance>10)return null
@@ -263,11 +271,11 @@ function visibleScore(point,range){
  }
  return Math.hypot(screen.x,screen.y)+distance*.08
 }
-function animalTarget(){
+function animalTarget(skipPets=false){
  camera.updateMatrixWorld()
  let chosen=null,best=Infinity
  for(const a of animals){
-  if(!a.model.visible||a.returnAfter>performance.now())continue
+  if(!a.model.visible||a.returnAfter>performance.now()||skipPets&&companion.has(a))continue
   const score=visibleScore(a.head.getWorldPosition(new T.Vector3()),eatRange)
   if(score<best){chosen=a;best=score}
  }

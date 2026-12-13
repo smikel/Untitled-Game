@@ -76,7 +76,7 @@ function createForage(){
  function save(){
   if(!db)return false
   try{
-   localStorage.setItem(key,JSON.stringify({seed,bag,friends:[...friends],pet:companion.current?.id}))
+   localStorage.setItem(key,JSON.stringify({seed,bag,friends:[...friends],pets:companion.pets.map(a=>a.id)}))
    return true
   }catch{return false}
  }
@@ -92,8 +92,14 @@ function createForage(){
    bag.forEach((_,i)=>{if(Number.isInteger(data.bag[i]))bag[i]=clamp(data.bag[i],0,limit)})
    for(const a of animals)if(data.friends.includes(a.id))friends.add(a.id)
   }
-  companion.set(animals.find(a=>a.id===data?.pet&&friend(a))||null,true)
-  update()
+  // Older records hold a single "pet". Only restore known friends on
+  // this island, in adoption order. Duplicate or excess entries are safe.
+  const ids=Array.isArray(data?.pets)?data.pets:[data?.pet]
+  const roster=animals.filter(a=>friend(a)&&ids.includes(a.id))
+  roster.sort((a,b)=>ids.indexOf(a.id)-ids.indexOf(b.id))
+  companion.restore(roster)
+  if(data?.pet&&!Array.isArray(data.pets)&&roster.length)save()
+  showPets();update()
  }
  const friend=a=>friends.has(a.id)
  const amount=i=>bag[i]+' '+(bag[i]===1?single[i]:plural[i])
@@ -109,16 +115,20 @@ function createForage(){
   showPlants()
   if(!plants.visible){$('foraging').hidden=true;return}
   const a=animalTarget(),patch=patchTarget()
-  const food=first(a),canFeed=a&&a!==companion.current&&food>=0
+  // A friend in the foreground should not block the next adoption.
+  // Eating still targets the nearest animal, including its protection.
+  const target=companion.has(a)?animalTarget(true):a
+  const food=first(target),canFeed=target&&food>=0
   $('foraging').hidden=!(a||patch||food>=0&&stamina<100)
   $('pick').hidden=!patch
   $('feed').hidden=!canFeed
   if(patch)label('pickLabel','Pick '+plural[patch.type])
   if(canFeed){
-   label('feedLabel','Feed '+animalNames[a.species])
-   label('offer','1 '+single[food]+(companion.current?' · Swap pet':' · Make pet'))
+   const full=companion.full
+   label('feedLabel',full?'2 pets already':'Feed '+animalNames[target.species])
+   label('offer',full?'See pets in More':'1 '+single[food]+(companion.pets.length?' · Second pet':' · Make pet'))
   }
-  const prompt=contents||(!patch&&a&&a!==companion.current?'Find berries or mushrooms to make a pet':'')
+  const prompt=contents||(!patch&&target&&!companion.full?'Find berries or mushrooms to make a pet':'')
   $('pouch').hidden=!prompt;label('pouch',prompt)
   // Keep eating in a different corner. Never turn a friend into a meal.
   const wild=metered()&&a&&!friend(a)
@@ -142,20 +152,36 @@ function createForage(){
  }
  function feed(){
   if(!playing()||dialog.open)return
-  const a=animalTarget()
-  if(!a)return notice('Face an animal within '+eatRange+' m')
-  const name=animalNames[a.species]
-  if(a===companion.current)return notice('This '+name+' is already your pet!')
+  if(companion.full)return showPanel(false)
+  const a=animalTarget(true)
+  if(!a)return notice(animalTarget()?'Already your pet!':'Face an animal within '+eatRange+' m')
   const food=first(a)
   if(food<0)return notice('Pick berries or mushrooms, or catch a fish')
-  bag[food]--;friends.add(a.id);companion.set(a)
-  result('♥ Your '+name+' will follow you!')
+  if(!companion.add(a))return
+  bag[food]--;friends.add(a.id);showPets()
+  result('♥ Your '+animalNames[a.species]+' will follow you!')
  }
- function release(){
-  if(!companion.current)return
-  const name=animalNames[companion.current.species]
-  dialog.close();companion.set(null)
-  result('Your '+name+' is free to roam')
+ function showPets(){
+  const list=$('petList'),pets=companion.pets
+  list.hidden=!pets.length;list.replaceChildren()
+  if(companion.full){
+   const hint=document.createElement('p')
+   hint.textContent='Two pets can follow. Let one roam to make room.'
+   list.append(hint)
+  }
+  for(const a of pets){
+   const button=document.createElement('button')
+   button.dataset.pet=a.id
+   button.style.setProperty('--heart',companion.color(a))
+   button.textContent='Let the '+a.shade+' '+animalNames[a.species]+' roam'
+   button.onclick=()=>release(a)
+   list.append(button)
+  }
+ }
+ function release(a){
+  if(!companion.has(a))return
+  dialog.close();companion.remove(a);showPets()
+  result('Your '+a.shade+' '+animalNames[a.species]+' is free to roam')
  }
  function eat(){
   const food=first()
@@ -168,6 +194,6 @@ function createForage(){
   bag[2]++
   return save()?bag[2]:'Fish caught! · '+bag[2]+' held this session'
  }
- return {load,clear,showPlants,update,pick,feed,release,eat,friend,catchFish,
+ return {load,clear,showPlants,update,pick,feed,eat,friend,catchFish,
   get fish(){return bag[2]}}
 }
