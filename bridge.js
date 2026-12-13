@@ -1,9 +1,9 @@
 // Build spans in the editable density field. The translucent guide is just
 // a preview: walking, digging, collapse, saving and undo all use real matter.
-function createBridgeTool(){
+function createStretchTool(){
  const maxRun=12,thickness=.75,lip=.375,cap=.15
- const control=$('bridgeBtn'),hint=$('hint')
- let active=false,anchor=null,end=null,plan=null,oldHint
+ const control=$('stretch'),hint=$('hint')
+ let active=false,anchor=null,end=null,plan=null,oldHint,oldHidden
  const deck=new T.Mesh(new T.BoxGeometry(),new T.MeshBasicMaterial({
   transparent:true,opacity:.6,depthWrite:false
  }))
@@ -23,24 +23,26 @@ function createBridgeTool(){
   if(!active)return
   reset();active=false
   control.setAttribute('aria-pressed','false')
-  document.body.classList.remove('bridging')
+  document.body.classList.remove('stretching')
+  updateSelection()
   $('shape').disabled=false
   $('radius').textContent=radius+' m'
-  hint.textContent=oldHint
+  hint.textContent=oldHint;hint.hidden=oldHidden
  }
  function toggle(){
   if(!ready||photos.active)return
-  finish();advanceFall(true)
+  resetInput();advanceFall(true)
   if(active)leave()
   else{
-   oldHint=hint.textContent;active=true
+   oldHint=hint.textContent;oldHidden=hint.hidden;hint.hidden=false;active=true
    control.setAttribute('aria-pressed','true')
-   document.body.classList.add('bridging')
+   document.body.classList.add('stretching')
+   updateSelection()
    $('shape').disabled=true
   }
   draw()
  }
- control.onclick=toggle
+ control.onclick=()=>{dialog.close();toggle()}
  function cancel(){
   if(anchor)reset()
   else leave()
@@ -52,17 +54,17 @@ function createBridgeTool(){
   if(point)tip.position.copy(point)
   $('radius').textContent=(2*radius)+' m wide'
   if(!anchor){
-   hint.textContent='Click the first bank · Scroll for width · V exits'
+   hint.textContent='Stretch · Pick a starting point'
    return
   }
   if(!point){
-   hint.textContent='Aim at the other bank · Right-click cancels'
+   hint.textContent='Pick the other end · Cancel to start over'
    return
   }
   const dx=point.x-anchor.x,dz=point.z-anchor.z
   const rise=point.y-anchor.y,run=Math.hypot(dx,dz)
   if(run<1||run>maxRun||Math.abs(rise)>run*.5){
-   hint.textContent=run<1?'Choose a bank at least 1 m away':
+   hint.textContent=run<1?'Pick a point at least 1 m away':
     run>maxRun?'Too far · Maximum span 12 m':'Too steep · Allow 2 m of run per metre of rise'
    return
   }
@@ -82,7 +84,8 @@ function createBridgeTool(){
   if(candidate.error)hint.textContent=span+candidate.error
   else{
    plan=candidate
-   hint.textContent=span+names[material]+' · '+(plan.cost/volumeUnit).toFixed(2)+' m³ · Click to build'
+   const price=metered()?' · '+(plan.cost/volumeUnit).toFixed(2)+' m³':''
+   hint.textContent=span+names[material]+price+' · Tap to stretch'
   }
  }
  // The preview and placement use the same sample list and balance. Intersect
@@ -115,8 +118,8 @@ function createBridgeTool(){
     if(d<=old)continue
     if(d>0){
      const horizontal=Math.hypot(x/4-camera.position.x,z/4-camera.position.z)
-     if(Math.hypot(horizontal,y/4-camera.position.y)<eyeClearance+.25||
-       (horizontal<.55&&y/4>bodyY-eye-.1&&y/4<bodyY+.55))
+     if(!drawing.active&&(Math.hypot(horizontal,y/4-camera.position.y)<eyeClearance+.25||
+       (horizontal<.55&&y/4>bodyY-eye-.1&&y/4<bodyY+.55)))
       return {error:'Step back from the span'}
      added=true
     }
@@ -126,7 +129,7 @@ function createBridgeTool(){
   }
   if(!startContact||!endContact)return {error:'Anchor both ends on solid ground'}
   if(!added)return {error:'Already filled · Try a gap'}
-  if(cost>reserve)return {error:'Need '+((cost-reserve)/volumeUnit).toFixed(2)+' m³ more · Narrow or dig'}
+  if(metered()&&cost>reserve)return {error:'Need '+((cost-reserve)/volumeUnit).toFixed(2)+' m³ more · Narrow or dig'}
   return {edits,cost}
  }
  function pick(mouseButton){

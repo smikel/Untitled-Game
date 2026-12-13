@@ -2,22 +2,20 @@
 
 ## On the dot branch
 
-- **Wildlife journal:** P enters the camera and J opens the album. The game keeps the best shot per species, checks the terrain sightline and can export individual JPEGs. Collision sampling now works at negative world coordinates.
-- **Bridge tool:** V switches from sculpting to span placement. Pick a starting bank, hover over the far bank, then click to build. The material preview, cost and placed deck share one sampling routine. The resulting terrain uses the normal movement, carving, support, undo and save systems.
-- **Help:** The Explore button closes the shared help/journal dialog again.
+- **Draw first.** An angled overhead view opens with Add, Remove and Undo. A tap or drag edits one layer of the terrain. A second stroke on top raises it again. A fixed starting plane and continuous segment sampling keep the height even and fill gaps between pointer events. Cached terrain shadows show depth.
+- **Walk inside.** Walk switches to the first-person game near the drawing. A thumb pad moves, a drag looks around and a tap sculpts. Draw returns to the overhead view. Mouse and keyboard controls remain available.
+- **Free play.** Draw leaves the saved matter reserve untouched. Walk starts without limits, with the existing matter and stamina challenge available in More → Walking tools.
+- **More.** Materials, the two-point Stretch tool and the wildlife journal are optional. Stretch uses the existing density edits, not a separate model. Old terrain, including earlier spans, is still ordinary editable matter. The journal keeps the best photo of each species and exports individual JPEGs.
 
 ## Verification
 
-All eight suites passed against index.html on 13 December 2026. In the bridge test, the 4 m gold crossing cost 3.66 m³, matching the preview. The player walked across without jumping. Undo restored the previous balance and terrain, and the rebuilt crossing survived a reload.
+Tested through the default index.html entry in Chromium with software WebGL. Run the local server in README.md and execute each file in tests/ with Node and Playwright. Set CHROMIUM_PATH and GAME_URL if needed.
 
-Serve the repository root as described in README.md. Use Playwright with a WebGL-enabled Chromium and run the files in tests/ individually with Node. A different browser executable can be selected using CHROMIUM_PATH. Each suite uses a fresh browser context.
+- tests/drawing.cjs uses 390 × 844 emulated touch events and a 1366 × 768 mouse/keyboard viewport. Starting from the normal game view, it pans without drawing, opens the camera, stretches across a cut, undoes it, draws a zigzag floor and three wall layers with a doorway, removes and restores matter, reloads and walks inside. It checks the reserve and terrain, not just the appearance of the controls.
+- tests/bridge.cjs checks optional Stretch in the metered first-person mode, including cancellation, preview cost, insufficient matter, walking across, undo and reload.
+- tests/journal.cjs covers framing, line of sight, scoring, download, reset and negative coordinates. The six other suites cover sculpting, deep and distant saves, movement, wildlife, collapse and resources.
+- Separate compatibility check: saved an actual gold crossing in the previous 03c929b build and loaded it in this build under the same browser origin. The stored balance, edited sample count and gold surface survived in Draw and Walk.
 
-- tests/bridge.cjs uses the actual game controls to dig, preview, cancel, change width and build. It checks a rejected purchase at zero matter, the charged volume, a crossing on foot, one-step undo, rebuilding and reload.
-- tests/journal.cjs covers subject framing, obstructions, scoring, download, reset and negative-coordinate collision.
-- tests/depth.cjs, expansion.cjs, growth.cjs, living.cjs, matter.cjs and resources.cjs cover existing terrain, movement, wildlife and resource behaviour.
+## Limits
 
-## Limits and work ahead
-
-The current tool creates straight, solid, 0.75 m thick spans, not curved paths or structural simulations. Horizontal runs are limited to 1–12 m and the maximum rise is half the run. Attachments need positive terrain samples near both ends. The tool rejects placements that would intersect the player or exceed available matter. A successful preview does not check headroom or guarantee a clear route past existing obstacles.
-
-Browser checks used Chromium with software WebGL. Physical touch controls, other browsers and long-session performance still need testing. The optional trail and redo ideas in PLAN.md are not implemented.
+No real child or physical mobile device was used for this check. Other browsers, long sessions and lower-powered hardware still need hands-on testing. Draw edits the visible surface and locks each stroke to its initial height. Use Walk for tunnels and side faces. Stretch is a 75 cm thick straight strip with a horizontal run of 1–12 m and a maximum rise of half the run. It does not check overhead clearance or create vertical walls. Undo history is session-only; the terrain, reserve and best photos are stored locally.

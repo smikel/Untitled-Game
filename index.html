@@ -1,57 +1,96 @@
 <!doctype html>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Matter Meadows</title>
 <style>
-#call{position:absolute;pointer-events:none;transform:translate(-50%,-100%);background:#fff8dc;color:#153e44;padding:5px 12px;border-radius:14px;border:2px solid #153e44;box-shadow:0 2px #153e4444;animation:call 2.4s both}
+:root{--ink:#173f3a;--paper:#fffbed;--rim:rgba(23,53,43,.18);--shadow:0 3px 0 #163e3833,0 6px 20px #1c41312b;--bottom:max(15px,env(safe-area-inset-bottom))}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:#9cdfea;color:var(--ink);font:700 15px/1.35 system-ui,sans-serif;overflow:hidden;overscroll-behavior:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+canvas{display:block;touch-action:none;cursor:crosshair}
+svg{display:block;width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}
+button,summary{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+button{border:0;padding:9px 14px;min-height:46px;border-radius:15px;display:inline-flex;justify-content:center;align-items:center;gap:7px;background:#e8ece0}
+button:focus-visible,summary:focus-visible{outline:3px solid #2863bf;outline-offset:3px}
+button:disabled{opacity:.45;cursor:default}
+button:not(:disabled):active{transform:scale(.96)}
+@media(hover:hover){button:not(:disabled):hover{filter:brightness(.94)}}
+header,footer,#hint,#aim,#resources,#pad,#call,#saveAlert{position:absolute}
+header{top:max(15px,env(safe-area-inset-top));left:max(15px,env(safe-area-inset-left));right:max(15px,env(safe-area-inset-right));display:flex;align-items:center;justify-content:space-between;pointer-events:none}
+h1{font-size:clamp(19px,3vw,31px);font-weight:1000;line-height:1;letter-spacing:-.055em;margin:0;color:#fffbed;text-shadow:0 2px 1px var(--ink),0 0 7px #14342985}
+nav{display:flex;gap:9px;pointer-events:auto}
+nav button,footer,#hint,dialog,#resources,#saveAlert{background:var(--paper);box-shadow:var(--shadow);border:1px solid var(--rim)}
+#help svg{stroke-width:4.5}
+#help,#done{width:46px;border-radius:50%;padding:0}
+body:not(.walking) .walkOnly,.walking .drawOnly,body:not(.walking) #resources,body:not(.walking) #pad{display:none}
+footer,#hint,#aim{left:50%;transform:translateX(-50%)}
+footer{bottom:var(--bottom);display:flex;gap:4px;padding:6px;border-radius:24px}
+footer button{min-width:96px;min-height:56px;border-radius:18px;background:transparent;font-size:17px;padding:8px 19px}
+footer svg{stroke-width:3;width:25px;height:25px}
+#add[aria-pressed=true]{background:#117654;color:#fff}
+#remove[aria-pressed=true]{background:#bd432f;color:#fff}
+#undo{margin-left:5px;position:relative}
+#undo::before{content:"";width:1px;height:60%;background:#97a79c;position:absolute;left:-4px}
+#hint{bottom:calc(var(--bottom) + 84px);font-size:14px;padding:8px 15px;border-radius:24px;text-align:center;width:max-content;max-width:calc(100% - 28px);pointer-events:none}
+#aim{top:50%;transform:translate(-50%,-50%);font-size:25px;color:white;text-shadow:0 1px 3px #000;pointer-events:none}
+#saveAlert{top:72px;left:15px;padding:7px 11px;border-radius:12px;pointer-events:none}
+#resources{top:80px;left:15px;border-radius:14px;padding:10px 13px;width:178px;pointer-events:none;font-size:12px}
+#resources output{float:right}
+progress{display:block;width:100%;height:8px;margin:5px 0 8px;accent-color:#cf7216}
+#energy{accent-color:#117654;margin-bottom:0}
+#pad{bottom:calc(var(--bottom) + 98px);left:max(20px,env(safe-area-inset-left));width:100px;height:100px;border-radius:50%;display:grid;place-items:center;background:#173f3a60;border:2px solid #fff9;touch-action:none}
+#pad span{display:grid;place-items:center;width:48px;height:48px;background:var(--paper);border-radius:50%;box-shadow:var(--shadow)}
+@media(pointer:fine){#pad{display:none}}
+@media(pointer:coarse){
+ .walking:not(.stretching) #hint{display:none}
+ .walking.stretching #hint{top:77px;bottom:auto}
+ .walking.stretching #resources:not([hidden])~#hint{top:187px}
+}
+dialog{width:min(410px,94vw);max-height:90dvh;color:var(--ink);padding:18px 20px;border-radius:26px;overscroll-behavior:contain}
+dialog::backdrop{background:#102f365c}
+dialog h2{margin:0;font-size:24px;letter-spacing:-.03em}
+dialog p{font-size:14px;font-weight:550;line-height:1.5}
+.row{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.tools{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:14px 0}
+.tools button{padding:9px 5px;font-size:14px}
+#colors{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:12px}
+#colors button{padding:6px 3px;font-size:12px;display:block;background:transparent;border:2px solid transparent}
+#colors button.active{border-color:#117654;background:#e0f3dc}
+#colors i{display:block;background:var(--color);width:30px;height:25px;margin:0 auto 4px;box-shadow:inset 0 -5px #0002;border-radius:9px}
+summary{padding:13px 2px}
+details{border-top:1px solid #173f3a26}
+details button{font-size:13px;margin:3px 0;padding:8px 12px}
+#limited[aria-pressed=true],#stretch[aria-pressed=true]{background:#117654;color:#fff}
+#saved{display:block;margin-top:12px;font-weight:550;font-size:12px}
+#call{pointer-events:none;transform:translate(-50%,-100%);background:#fff8dc;color:#153e44;padding:5px 12px;border-radius:14px;border:2px solid #153e44;box-shadow:0 2px #153e4444;animation:call 2.4s both}
 #call::after{content:"";position:absolute;background:#fff8dc;width:9px;height:9px;bottom:-6px;left:calc(50% - 5px);border:solid #153e44;border-width:0 2px 2px 0;transform:rotate(45deg)}
 @keyframes call{0%,100%{opacity:0}10%,80%{opacity:1}}
-*{box-sizing:border-box}
-body{margin:0;color:#f9f8de;background:#84d1df;font:700 14px system-ui;overflow:hidden}
-canvas{display:block;touch-action:none;cursor:crosshair}
-header,footer,#hint,#aim{position:absolute;display:flex;align-items:center;gap:6px}
-header{top:3%;left:3%;right:3%;justify-content:space-between;pointer-events:none}
-h1{font-size:clamp(20px,3vw,36px);letter-spacing:-1.5px;margin:0;color:#153e44;font-weight:1000}
-h1 span{color:#fff8dc;text-shadow:0 3px #397583}
-nav,footer,#hint,dialog{background:#102f36eb;padding:6px;border-radius:17px;box-shadow:0 3px 0 #09252c;color:inherit;border:1px solid #ffffff47;pointer-events:auto}
-button,a{cursor:pointer;color:inherit;font:inherit;padding:10px;border:0;background:transparent;text-decoration:none;border-radius:10px}
-button:hover,a:hover{background:#ffffff25}
-button.active{background:#fff2c9;color:#113c41}
-button:disabled{opacity:.5}
-footer,#hint,#aim{left:50%;transform:translateX(-50%);white-space:nowrap}
-footer{bottom:4%;font-size:12px}
-#hint{bottom:calc(4% + 94px);padding:7px 15px;font-size:13px;pointer-events:none}
-#aim{top:50%;transform:translate(-50%,-50%);font-size:25px;text-shadow:0 1px 3px black;pointer-events:none}
-i{display:block;background:var(--color);width:30px;height:22px;margin:0 auto 4px;box-shadow:inset 0 -6px #0002;border-radius:6px}
-dialog{max-width:min(90%,430px);padding:24px;line-height:1.6}
-dialog::backdrop{background:#1238}
-#saved{display:block;text-shadow:0 1px 3px #123;color:white}
-@media(max-width:900px){button,a{padding:6px 4px}footer{max-width:98%;flex-wrap:wrap;justify-content:center;width:400px}#hint{bottom:calc(4% + 150px);font-size:10px}nav{font-size:11px}#saved{font-size:10px}}
-#flight{background:#123c;padding:8px 12px;border-radius:14px} @media(max-width:840px){header{flex-wrap:wrap}nav{margin-top:4px}}
-#resources{position:absolute;top:108px;left:3%;background:#102f36df;border:1px solid #ffffff45;border-radius:14px;padding:10px 13px;width:182px;pointer-events:none;font-size:12px}
-#resources output{float:right;color:#fff6ce}
-progress{display:block;width:100%;height:9px;margin:5px 0 9px;accent-color:#ffba55}
-#energy{accent-color:#80ecbc;margin-bottom:0}
-@media(max-width:760px){#resources{top:130px;width:152px;font-size:11px;padding:7px}}
-/* The viewfinder is a CSS crop of the actual WebGL frame, not a second camera. */
-#bridgeBtn,#journalBtn{margin-top:9px;background:#fff2c9;color:#113c41;width:100%;pointer-events:auto;padding:7px;display:flex;justify-content:space-between;align-items:center}
-#journalBtn:hover,#shoot:hover,#bridgeBtn:hover{background:#ffdf92}
-#bridgeBtn[aria-pressed="true"]{background:#ffba55}
-.bridging #hint{max-width:92vw;white-space:normal;text-align:center}
-@media(max-height:500px){#resources{top:70px}}
-#journalBtn span{font-variant-numeric:tabular-nums}
+@media(max-width:540px){
+ footer{width:min(350px,calc(100% - 24px))}
+ footer button{flex:1;min-width:0;padding:5px 0;font-size:14px;gap:2px;flex-direction:column}
+ #hint{font-size:13px}
+}
+@media(max-height:510px){
+ :root{--bottom:9px}
+ header{top:8px}
+ footer{padding:4px}
+ footer button{min-height:46px;font-size:15px}
+ #hint{bottom:calc(var(--bottom) + 63px);padding:5px 12px}
+ #resources{top:65px;font-size:11px;width:150px;padding:6px 11px}
+ #pad{bottom:var(--bottom)}
+}
 #cameraHud{position:absolute;inset:0;pointer-events:none}
 #finder{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:min(91vw,87vh,calc(133.33vh - 192px));aspect-ratio:4/3;border-radius:12px;outline:2px solid #fff8dcaa;box-shadow:0 0 0 160vmax #072c39a3}
 #finder::before,#finder::after{content:"";position:absolute;inset:0 33.333%;border-inline:1px solid #ffffff48}
 #finder::after{inset:33.333% 0;border:0;border-block:1px solid #ffffff48}
 #focus{position:absolute;transform:translate(-50%,-50%);width:16%;aspect-ratio:1;border:2px solid #fffedb;border-radius:16%;box-shadow:0 0 0 1px #122f3566,inset 0 0 0 1px #122f3566}
-#photoNote,#photoTools{position:absolute;left:50%;transform:translateX(-50%);background:#102f36f5;padding:9px 16px;border-radius:14px;text-align:center;white-space:nowrap}
+#photoNote,#photoTools{color:#fff;position:absolute;left:50%;transform:translateX(-50%);background:#102f36f5;padding:9px 16px;border-radius:14px;text-align:center;white-space:nowrap}
 #photoNote{top:4%;line-height:1.45}
 #photoNote span{font-size:12px;color:#b9e4db;display:block}
-#photoTools{bottom:4%;pointer-events:auto;padding:6px}
+#photoTools{display:flex;gap:4px;bottom:4%;pointer-events:auto;padding:6px}
 #shoot{background:#fff2c9;color:#153e44}
 #photoTools button{padding:11px 15px}
-body.framing :is(header,footer,#resources,#aim,#hint,#call){display:none!important}
+body.framing :is(header,footer,#resources,#aim,#hint,#call,#pad,#saveAlert){display:none!important}
 body.framing canvas{cursor:grab}
 body.framing canvas:active{cursor:grabbing}
 dialog h2{margin:0}
@@ -62,48 +101,102 @@ dialog.album{width:min(92%,740px);max-width:740px;text-align:center}
 #plates figcaption{padding:7px 0 1px}
 #plates button{padding:5px 10px;font-size:12px;text-decoration:underline}
 #plates button:hover{background:#1233}
-#photoStorage{display:block;color:#b9e4db;font-size:12px;margin:5px}
+#photoStorage{display:block;color:#22554d;font-size:12px;margin:5px}
 @media(max-height:500px){#photoNote{top:2%;padding:5px 12px}#photoTools{bottom:2%}}
-@media(max-width:600px){#photoNote,#photoTools{font-size:12px}#photoTools button{padding:10px 8px}
+@media(max-width:600px){#photoNote,#photoTools{font-size:12px}#photoTools button{padding:10px 7px}
 dialog.album{padding:15px}#plates{grid-template-columns:1fr}#plates figure{display:grid;grid-template-columns:1fr 1fr;place-items:center}
 #plates :is(img,.empty){grid-row:1/3}#plates .empty{font-size:15px}}
 </style>
-<canvas></canvas><div id="call" hidden></div>
-<header><div><h1>Matter <span>Meadows</span></h1><small id="saved">Generating island…</small></div><div id="flight"></div><nav><button id="gravity">Gravity · Normal</button><button id="look">F · Mouse look</button><button id="home">Home</button><button id="help">?</button></nav></header>
-<div id="resources">
-<label for="mass">Matter</label><output id="amount"></output><progress id="mass" max="100" value="50"></progress>
-<label for="energy">Stamina</label><output id="points"></output><progress id="energy" max="100" value="100"></progress>
-<button id="bridgeBtn" title="Build a bridge between two banks (V)" aria-pressed="false" disabled>V · Bridge <span>↔</span></button>
-<button id="journalBtn" title="Take wildlife photos (P)" disabled>P · Camera <span id="found">0/3</span></button>
+<canvas aria-label="Matter Meadows island"></canvas><div id="call" hidden></div>
+<header>
+ <h1>Matter Meadows</h1>
+ <nav>
+  <button id="view" aria-label="Walk" disabled>
+   <svg class="drawOnly" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 13 4 12Q2 3 7 4q4 1 1 9Zm-4 2 3 .8-.3 2-3-.8zm12-5 4-1q2-8-3-7-4 1-1 8Zm4 2-3 .8.3 2 3-.8z" fill="currentColor" stroke-width="1.5"/></svg>
+   <svg class="walkOnly" viewBox="0 0 24 24" aria-hidden="true"><path d="m4 15 12-12 5 5-12 12-6 1Zm9-9 5 5"/></svg>
+   <span id="viewLabel">Walk</span>
+  </button>
+  <button id="help" aria-label="More" title="More" disabled>
+   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h0m7 0h0m7 0h0"/></svg>
+  </button>
+ </nav>
+</header>
+<div id="resources" hidden>
+ <label for="mass">Matter</label><output id="amount"></output><progress id="mass" max="100" value="50"></progress>
+ <label for="energy">Stamina</label><output id="points"></output><progress id="energy" max="100" value="100"></progress>
 </div>
+<div id="saveAlert" role="status" hidden></div>
+<div id="pad" aria-label="Drag to walk"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v20M2 12h20M9 5l3-3 3 3M5 9l-3 3 3 3m14-6 3 3-3 3M9 19l3 3 3-3"/></svg></span></div>
 <div id="cameraHud" hidden>
-  <div id="finder"><div id="focus" hidden></div></div>
-  <div id="photoNote"><strong id="subject"></strong><span id="cue">Drag to aim · Click or press Enter to shoot</span></div>
-  <div id="photoTools"><button id="back">P · Sculpt</button><button id="shoot">Take photo</button><button id="albumBtn">J · Album <span id="tally"></span></button></div>
+ <div id="finder"><div id="focus" hidden></div></div>
+ <div id="photoNote"><strong id="subject"></strong><span id="cue">Drag to aim · Tap to shoot</span></div>
+ <div id="photoTools"><button id="back">Back</button><button id="shoot">Take photo</button><button id="albumBtn">Album <span id="tally"></span></button></div>
 </div>
 <div id="aim" hidden>+</div>
-<div id="hint">Left digs · Hold right to grow straight up · B switches mode</div>
-<footer><button id="axis">↑ Vertical</button><button id="shape">Sphere</button><button id="radius">1 m</button><button id="undo">Undo</button></footer>
-<dialog><section id="guide"><h2>Sculpt the island</h2>
-<p>Press F to look around with the mouse, Esc to release. Without mouse look, hold L and move the mouse. Move with WASD. Shift sprints, C ducks and Space jumps. Double-tap Space to toggle flight. Fly up with Space and down with Shift. Hold E for fast flight. H brings you home.</p>
-<p>Hold left to dig. Hold right to grow straight up from your first click. Press B for surface building. Hold Q while brushing to smooth. Scroll for radius, R for shape and 1–8 for material. Alt snaps to half metres. Z undoes a stroke.</p>
-<p>Press V to bridge a gap. Click the first bank, then aim at the far bank to check the cost. Scroll for width, use 1–8 for material and click to build. A red span cannot be placed. Right-click cancels the first point. V restores the brush.</p>
-<p>Dig to refill matter. Building spends it. Stamina recovers slowly after sprinting or jumping. Face a nearby animal and press G to eat it for 35 stamina.</p>
-<p>Press P for the wildlife camera. Drag to aim and click to take a photo. J opens the album. Photograph the rabbit, fox and chick. Get close and centre each one for three stars.</p>
-<p>Disconnected pieces fall when you release the brush. Z restores the whole stroke, including any collapse. Changes save in this browser.</p>
-<button class="active" onclick="this.closest('dialog').close()">Explore</button>
-<button id="new">New island</button>
-</section><section id="album" hidden>
- <h2>Wildlife journal</h2>
- <div id="goal"></div>
- <div id="plates"></div>
- <small id="photoStorage"></small>
- <button id="closeAlbum" class="active">Close journal</button>
-</section></dialog>
+<div id="hint" role="status">Making your meadow…</div>
+<footer aria-label="Draw tools">
+ <button id="add" aria-pressed="true">
+  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16M4 12h16"/></svg>Add
+ </button>
+ <button id="remove" aria-pressed="false">
+  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16"/></svg>Remove
+ </button>
+ <button id="undo" disabled>
+  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 4-6 6 6 6M3 10h11a6 6 0 0 1 0 12h-3"/></svg>
+  <span id="undoLabel">Undo</span>
+ </button>
+</footer>
+<dialog>
+ <section id="guide">
+  <div class="row"><h2>More</h2><button id="done" aria-label="Close" autofocus><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div>
+  <div id="colors" aria-label="Materials"></div>
+  <div class="tools">
+   <button id="stretch" aria-pressed="false" disabled>
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12h20M7 7l-5 5 5 5M17 7l5 5-5 5"/></svg>Stretch
+   </button>
+   <button id="home">Back home</button>
+   <button id="journalBtn" disabled>Camera <span id="found">0/3</span></button>
+   <button id="journalOpen">Photo album</button>
+  </div>
+  <details id="instructions">
+   <summary>How to play</summary>
+   <p>Draw a line to raise the ground. Trace over the top to grow a wall. Use Remove to cut a layer away. Undo fixes one whole stroke.</p>
+   <p>Move the view with two fingers or the right mouse button. Pinch or scroll to zoom. Walk lets you explore on foot. Choose Draw to come back.</p>
+   <p>Stretch (V) joins two solid spots with a strip of your material. Pick points 1–12 m apart and keep the rise at or below half the distance. Scroll to change the width. Pick Add or Remove to finish.</p>
+   <p>Camera (P) takes pictures of the island. Drag to aim. Find a rabbit, fox and chick, then open your album (J).</p>
+  </details>
+  <details class="walkOnly" id="advanced">
+   <summary>Walking tools</summary>
+   <button id="axis">↑ Vertical</button>
+   <button id="shape">Sphere</button>
+   <button id="radius">1 m</button>
+   <button id="gravity">Gravity · Normal</button>
+   <button id="look">F · Mouse look</button>
+   <button id="limited" aria-pressed="false">Resource limits: off</button>
+   <p id="flight"></p>
+   <p>Drag the pad to walk and the scene to look. Tap to sculpt. On a keyboard use WASD, F for mouse look, Esc to release, Shift to sprint, C to duck, Space to jump. Double-tap Space to fly. Space rises, Shift descends, E speeds up. H returns home.</p>
+   <p>Hold the mouse button to sculpt. Right adds. B toggles vertical or surface growth, Q smooths, R changes shape, 1–8 pick materials. Scroll for width. Alt snaps. Z undoes.</p>
+   <p>Optional resource limits in Walk: dig for matter and rest for stamina. G restores stamina from a nearby animal. Draw is always free.</p>
+  </details>
+  <details id="islandSettings">
+   <summary>Island</summary>
+   <button id="new">New island</button>
+  </details>
+  <small id="saved">Generating island…</small>
+ </section>
+ <section id="album" hidden>
+  <h2>Wildlife journal</h2>
+  <div id="goal"></div>
+  <div id="plates"></div>
+  <small id="photoStorage"></small>
+  <button id="closeAlbum" class="active">Close journal</button>
+ </section>
+</dialog>
 <script src="vendor/three.min.js"></script>
 <script src="field.js"></script>
 <script src="support.js"></script>
 <script src="wildlife.js"></script>
+<script src="drawing.js"></script>
 <script src="bridge.js"></script>
 <script src="journal.js"></script>
 <script src="matter.js"></script>

@@ -1,23 +1,18 @@
 # Matter Meadows development plan
 
-**Goal:** Make sculpting useful for exploring the island. A player should be able to see a gap, estimate what it will cost to cross, gather matter and test a solution without losing work.
+**Goal:** A young player can draw a fort, fix a mistake and go inside without reading a manual, collecting materials or choosing a ready-made object. Treat this as a design goal, not an age-tested claim.
 
-## Current loop
+## Design rules
 
-1. Find wildlife or terrain worth exploring. Keep the photo challenge optional.
-2. Dig or recover matter, then preview a span between two solid banks.
-3. Change the width or material, build, walk across, carve the deck or undo it.
-4. Reload the island with the same terrain, matter balance and best photos.
+- Start ready to draw. Keep Add, Remove and Undo visible, big enough for a finger and paired with recognisable icons. The first stroke must work without a menu or tutorial.
+- One drag changes one layer. Pausing or crossing back over the line must not create spikes. One undo restores the whole stroke, including any collapse.
+- Keep free drawing separate from the optional resource challenge. Keep colours, Stretch and photos available without putting them on the main toolbar. Stretch is a two-point edit, not a catalogue of objects.
+- Preserve arbitrary shapes, material changes, collision, negative coordinates and the local chunk save format. Keep photos local. Require no network access for play.
 
-## Next experiments, in order
+## Next checks
 
-- **Choose a crossing.** Prototype an optional trail marked by a pair of distant landmarks. Count arrival on foot rather than requiring a particular building tool. Keep free flight and unstructured play usable without accepting a challenge.
-- **Make hills legible.** Give the bridge preview rise and grade indicators. Test inclined and diagonal crossings on narrow ledges, across chunk seams and below the original sea level before relaxing the current slope limit.
-- **Make editing recoverable.** Explore bounded redo for ordinary strokes and bridge builds. Require exact restoration of materials, reserve and collapsed matter. Avoid an unbounded history of input events.
-- **Measure before scaling.** Profile the longest preview, rebuilding a deck cut and reloading a heavily edited world separately. Optimise whichever dominates on real devices.
+1. Watch a first-time player make an entrance, repair a wall and walk inside on a real phone or tablet. Note where they ask for help, especially when tracing the top of a wall. Prefer helping at that moment over adding permanent controls.
+2. Profile long strokes and slow devices. Compare time in sample edits, meshing, support checks and the cached shadow pass. Watch for skipped frames and memory growth on large saves.
+3. Exercise two-finger navigation across steep hills and the world edges. Check that zooming never leaves an accidental mark. Consider bounded redo only if Undo itself becomes a frequent source of mistakes.
 
-## Acceptance rules
-
-- Leave existing island coordinates and storage keys compatible. No network calls are required to play. Keep photos local to the game.
-- A cancelled or invalid preview must not spend matter or change voxels. Charge only for the actual density change. One undo must reverse one build.
-- Use the default index.html entry, not the archived demos. Exercise normal play and the affected browser tests before updating the development branch.
+Use the actual index.html entry and run the browser tests before updating the development branch. Do not change main or publish a deployment as part of this work.

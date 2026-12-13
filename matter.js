@@ -6,7 +6,24 @@ scene.background=new T.Color(0x9cdfea)
 scene.fog=new T.Fog(0x9cdfea,9,21)
 const sun=new T.DirectionalLight(0xffe4be,2.15)
 sun.position.set(5,9,4)
-scene.add(sun,new T.HemisphereLight(0xfffcee,0xc2c7ee,1.8))
+scene.add(sun,sun.target,new T.HemisphereLight(0xfffcee,0xc2c7ee,1.8))
+// A cached terrain shadow gives the overhead view a sense of height.
+// Don't render another depth pass on hover, during a stroke or for wildlife.
+renderer.shadowMap.type=T.PCFSoftShadowMap
+renderer.shadowMap.autoUpdate=false
+sun.castShadow=true
+sun.shadow.mapSize.set(768,768)
+Object.assign(sun.shadow.camera,{left:-12,right:12,top:12,bottom:-12,far:50})
+sun.shadow.camera.updateProjectionMatrix()
+sun.shadow.normalBias=.04
+sun.shadow.bias=-.0002
+function refreshLight(){
+ renderer.shadowMap.enabled=sun.castShadow=drawing.active
+ if(!drawing.active)return
+ sun.target.position.copy(drawing.focus)
+ sun.position.copy(drawing.focus).add(new T.Vector3(10,18,8))
+ renderer.shadowMap.needsUpdate=true
+}
 // Clip the ocean to the original sea-level contour. Digging a shaft
 // inland never creates water. Interpolate the shoreline within each triangle.
 const sea=3.7
@@ -85,6 +102,7 @@ function rebuild(key){
  g.setAttribute('color',new T.BufferAttribute(values,3))
  g.computeVertexNormals();g.computeBoundingSphere()
  const mesh=new T.Mesh(g,terrainMat)
+ mesh.castShadow=mesh.receiveShadow=true
  chunks.set(key,mesh);scene.add(mesh)
 }
 // Mesh nearby terrain immediately. Process incoming perimeter chunks
@@ -99,10 +117,11 @@ function drain(){
  }
  scheduled=queue.length>0
  if(scheduled)requestAnimationFrame(drain)
- else if(!moving)draw()
+ else if(!moving){refreshLight();draw()}
 }
 function stream(){
- const cx=Math.floor(camera.position.x/4),cz=Math.floor(camera.position.z/4)
+ const center=drawing.active?drawing.focus:camera.position
+ const cx=Math.floor(center.x/4),cz=Math.floor(center.z/4)
  if(region===cx+','+cz)return
  const first=!loaded.size
  region=cx+','+cz
@@ -149,6 +168,7 @@ function meters(){
  $('points').textContent=Math.ceil(stamina)+'%'
 }
 function spend(cost){
+ if(!metered())return
  stamina=Math.max(0,stamina-cost)
  recoverAfter=performance.now()+1500
  if(!stamina)exhausted=true
@@ -161,7 +181,13 @@ setInterval(()=>{
 },100)
 let db,seed,initial,original,ready=false
 const changed=new Map(),pending=new Set(),undo=[],stroke=new Map()
-function status(text){$('saved').textContent='Island '+seed+' · '+text}
+function status(text){
+ $('saved').textContent='Island '+seed+' · '+text
+ if(text==='Session only'||text==='Save failed'||text==='Saved locally'){
+  $('saveAlert').hidden=text==='Saved locally'
+  $('saveAlert').textContent=text
+ }
+}
 function storeChange(i){
  const y=Math.floor(i/Y),local=i-y*Y,x=local%width+low,z=Math.floor(local/Z)+low
  const key=[x>>4,y>>4,z>>4].join(',')
@@ -254,22 +280,52 @@ async function start(){
  }catch{}
  dirty.clear()
 
- ready=true;photos.load();$('bridgeBtn').disabled=false;meters();save();home(true)
+ ready=true;photos.load();meters();save();drawing.home();home(true)
+ for(const id of ['view','help','stretch'])$(id).disabled=false
+ hint()
 }
 const names=['Grass','Earth','Stone','Sand','Pine','Wood','Gold','Lilac']
 const shapes=['Sphere','Cube','Cylinder']
 let material=3,shape=0,radius=1,button=null,yaw=0,pitch=0
-let vertical=true,column=null
+let vertical=true,column=null,selected=2,limits=false
+const metered=()=>limits&&!drawing.active
+function hint(){
+ $('hint').hidden=false
+ $('hint').textContent=drawing.active?
+  selected===2?'Drag to draw. Trace again to grow.':'Drag to take a layer away.':
+  'WASD to walk · F to look · Tap to sculpt'
+}
+function updateSelection(){
+ $('add').setAttribute('aria-pressed',selected===2&&!stretch.active)
+ $('remove').setAttribute('aria-pressed',selected===0&&!stretch.active)
+}
+function choose(action){
+ drawing.release();finish();stretch.leave()
+ selected=action;updateSelection();hint();draw()
+}
+$('add').onclick=()=>choose(2)
+$('remove').onclick=()=>choose(0)
+$('limited').onclick=()=>{
+ limits=!limits
+ if(!limits){stamina=100;exhausted=false}
+ $('limited').setAttribute('aria-pressed',limits)
+ $('limited').textContent='Resource limits: '+(limits?'on':'off')
+ $('resources').hidden=!limits
+ meters();draw()
+}
 $('axis').onclick=()=>{
- finish();bridge.leave()
+ finish();stretch.leave()
  vertical=!vertical
  $('axis').textContent=vertical?'↑ Vertical':'Surface'
- $('hint').textContent=vertical?'Hold right to grow straight up · B switches mode':'Right adds at cursor · B switches mode'
+ hint()
 }
 const keys=new Set(),cursor=new T.Vector2(),ray=new T.Raycaster()
 const brush=new T.Mesh(undefined,new T.MeshBasicMaterial({transparent:true,opacity:.55,depthWrite:false}))
 scene.add(brush)
-const bridge=createBridgeTool()
+const drawing=createDrawing()
+const stretch=createStretchTool()
+const sceneCamera=()=>drawing.active?drawing.view:camera
+$('view').onclick=()=>{resetInput();stretch.leave();drawing.toggle()}
 function updateBrush(){
  brush.geometry.dispose()
  brush.geometry=[()=>new T.IcosahedronGeometry(1,1),()=>new T.BoxGeometry(2,2,2),()=>new T.CylinderGeometry(1,1,2,16)][shape]()
@@ -277,64 +333,75 @@ function updateBrush(){
  brush.material.color.set(palette[material])
  $('shape').textContent=shapes[shape]
  $('radius').textContent=radius+' m'
- names.forEach((n,i)=>$(n).classList.toggle('active',i===material))
+ names.forEach((n,i)=>{
+  $(n).classList.toggle('active',i===material)
+  $(n).setAttribute('aria-pressed',i===material)
+ })
  draw()
 }
 names.forEach((n,i)=>{
  const b=document.createElement('button')
- b.id=n;b.innerHTML='<i style="--color:'+palette[i]+'"></i>'+(i+1)+' '+n
- b.onclick=()=>{material=i;updateBrush()}
- $('shape').before(b)
+ b.id=n;b.innerHTML='<i style="--color:'+palette[i]+'"></i>'+n
+ b.onclick=()=>{material=i;updateBrush();if(dialog.open)dialog.close()}
+ $('colors').append(b)
 })
 $('radius').onclick=()=>{radius=radius>=2?.5:radius+.25;updateBrush()}
 $('shape').onclick=()=>{shape=(shape+1)%3;updateBrush()}
 function target(){
- camera.updateMatrixWorld()
+ if(drawing.active&&!stretch.active){brush.visible=false;return}
+ sceneCamera().updateMatrixWorld()
  if(photos.active){brush.visible=false;photos.track();return}
  if(column){
   brush.visible=true
   brush.position.copy(column.tip)
   return
  }
- ray.setFromCamera(cursor,camera)
- ray.far=15
+ ray.setFromCamera(cursor,sceneCamera())
+ ray.far=drawing.active?120:15
  const hit=ray.intersectObjects([...chunks.values()],false)[0]
- brush.visible=!!hit&&!bridge.active
- if(!hit){if(bridge.active)bridge.preview(null);return}
+ brush.visible=!!hit&&!stretch.active&&(button!==null||!matchMedia('(pointer: coarse)').matches)
+ if(!hit){if(stretch.active)stretch.preview(null);return}
  brush.position.copy(hit.point)
  if(keys.has('alt'))brush.position.multiplyScalar(2).round().multiplyScalar(.5)
- if(bridge.active)bridge.preview(brush.position)
+ if(stretch.active)stretch.preview(brush.position)
 }
 function draw(){
  if(!ready)return
  stream();target()
- const altitude=clamp((camera.position.y-13)/17,0,1)
+ const altitude=drawing.active?0:clamp((camera.position.y-13)/17,0,1)
  scene.fog.near=9+altitude*(camera.position.y+15)
  scene.fog.far=21+altitude*(camera.position.y+100)
+ if(drawing.active){scene.fog.near=16;scene.fog.far=28}
  horizon.visible=altitude>0
  function cull(m){
   const sphere=m.geometry.boundingSphere
-  m.visible=camera.position.distanceTo(sphere.center)<scene.fog.far+sphere.radius
+  m.visible=sceneCamera().position.distanceTo(sphere.center)<scene.fog.far+sphere.radius
  }
  chunks.forEach(cull)
  ocean.children.forEach(cull)
- $('aim').style.display=document.pointerLockElement?'block':'none'
- $('undo').disabled=!undo.length&&!bridge.anchored
- $('undo').textContent=bridge.anchored?'Cancel':'Undo'
+ $('aim').hidden=!document.pointerLockElement
+ $('undo').disabled=!undo.length&&!falling&&!stroke.size&&!stretch.anchored
+ $('undoLabel').textContent=stretch.anchored?'Cancel':'Undo'
  if(caller)updateCall(performance.now())
- renderer.render(scene,camera)
+ renderer.render(scene,sceneCamera())
 }
 function home(firstFrame=false){
- bridge.leave()
- ducked=false;duckUntil=0
- camera.position.set(64,15,70)
- while(camera.position.y<H/4+2&&blocked(64,camera.position.y,70))camera.position.y+=.25
- while(camera.position.y>floorY/4+eye&&!blocked(64,camera.position.y-.025,70))camera.position.y-=.025
- bodyY=camera.position.y;flying=false;velocity=0;grounded=true;lastSpace=-Infinity;mode();wake()
- yaw=.08;pitch=-.32
- camera.rotation.set(pitch,yaw,0,'YXZ');cursor.set(0,0)
+ stretch.leave()
+ if(firstFrame!==true&&drawing.active)return drawing.home()
+ enterMeadow(64,70)
  if(firstFrame===true)startWildlife()
  draw()
+}
+function enterMeadow(x,z){
+ ducked=false;duckUntil=0
+ x=clamp(x,low/4+.5,(high-1)/4-.5)
+ z=clamp(z,low/4+.5,(high-1)/4-.5)
+ camera.position.set(x,Math.max(15,drawing.focus.y+3),z)
+ while(camera.position.y<H/4+2&&blocked(x,camera.position.y,z))camera.position.y+=.25
+ while(camera.position.y>floorY/4+eye&&!blocked(x,camera.position.y-.025,z))camera.position.y-=.025
+ bodyY=camera.position.y;flying=false;velocity=0;grounded=true;lastSpace=-Infinity;mode();wake()
+ yaw=0;pitch=-.32
+ camera.rotation.set(pitch,yaw,0,'YXZ');cursor.set(0,0)
 }
 function change(i,d,m){
  if(d===valueAt(i)&&m===materialAt(i))return
@@ -383,24 +450,30 @@ function sculpt(){
 }
 function applySculptEdits(editsToApply,cost){
  // Apply a whole pulse or none, so an empty meter never leaves half a shape.
- if(cost>reserve){
+ if(metered()&&cost>reserve){
   clearInterval(timer)
-  status('Dig to refill matter')
+  $('hint').hidden=false;$('hint').textContent='Dig to refill matter'
   return
  }
  if(editsToApply.length){
   strokeBalance??=reserve
-  reserve-=cost
+  if(metered())reserve-=cost
   meters()
  }
  for(const edit of editsToApply)change(...edit)
  if(dirty.size){
-  dirty.forEach(key=>{if(loaded.has(key))rebuild(key)});dirty.clear();status('Sculpting…');draw();wake()
+  rebuildDirty();status('Sculpting…');draw();wake()
  }
+}
+function rebuildDirty(){
+ dirty.forEach(key=>{if(loaded.has(key))rebuild(key)})
+ dirty.clear()
 }
 let timer
 function finish(){
+ const touchBrush=button!==null&&matchMedia('(pointer: coarse)').matches
  clearInterval(timer);button=null;column=null
+ if(touchBrush)brush.visible=false
  if(falling)return advanceFall(true)
  if(stroke.size)settle()
  else strokeBalance=null
@@ -410,32 +483,29 @@ function commitStroke(){
   undo.push({samples:new Map(stroke),balance:strokeBalance??reserve})
   strokeBalance=null;stroke.clear()
   if(undo.length>24)undo.shift()
-  save();draw()
+  refreshLight();save();draw()
  }
 }
 $('undo').onclick=()=>{
- if(bridge.anchored){bridge.cancel();return}
+ if(stretch.anchored){stretch.cancel();return}
+ drawing.release()
  finish();advanceFall(true)
  const last=undo.pop()
  if(!last)return
  reserve=last.balance;meters()
  for(const [i,[d,m]] of last.samples){writeSample(i,d,m);storeChange(i)}
- dirty.forEach(key=>{if(loaded.has(key))rebuild(key)});dirty.clear();save();draw();wake()
+ rebuildDirty();refreshLight();save();draw();wake()
 }
 function locate(e){
  if(document.pointerLockElement)cursor.set(0,0)
  else cursor.set(e.clientX/innerWidth*2-1,1-e.clientY/innerHeight*2)
 }
 canvas.oncontextmenu=e=>e.preventDefault()
-canvas.onpointerdown=e=>{
- e.preventDefault()
- if(!ready)return
- if(!document.pointerLockElement)canvas.setPointerCapture(e.pointerId)
- if(photos.active){photos.down(e);return}
- if(e.button!==0&&e.button!==2)return
- finish();advanceFall(true);locate(e);target()
- if(bridge.active){bridge.pick(e.button);return}
- button=e.button
+canvas.onpointerleave=()=>drawing.leave()
+let touch=null,aimStart=null
+function beginBrush(e){
+ finish();advanceFall(true);locate(e)
+ button=e.button===2?2:selected;target()
  if(button===2&&vertical&&!keys.has('q')&&brush.visible){
   column={tip:brush.position.clone(),bottom:brush.position.y*4}
  }
@@ -446,17 +516,56 @@ canvas.onpointerdown=e=>{
   timer=setInterval(sculpt,adding?addPeriod:210)
  },adding?600:420)
 }
+canvas.onpointerdown=e=>{
+ e.preventDefault()
+ if(!ready)return
+ if(!document.pointerLockElement)canvas.setPointerCapture(e.pointerId)
+ if(e.pointerType==='touch')aimStart={x:e.clientX,y:e.clientY,id:e.pointerId}
+ if(photos.active){photos.down(e);return}
+ if(stretch.active){
+  finish();advanceFall(true);locate(e);target();stretch.pick(e.button);return
+ }
+ if(drawing.active){drawing.down(e);return}
+ if(e.button!==0&&e.button!==2)return
+ if(e.pointerType==='touch'){
+  if(!touch)touch={id:e.pointerId,x:e.clientX,y:e.clientY,moved:false}
+  return
+ }
+ beginBrush(e)
+}
 canvas.onpointermove=e=>{
+ if(drawing.active&&!stretch.active){drawing.move(e);return}
  if(photos.active&&!photos.panning(e))return
- if(photos.active||document.pointerLockElement||keys.has('l')||e.buttons&4){
-  yaw-=e.movementX*.003;pitch=clamp(pitch-e.movementY*.003,-1.55,1.55)
+ const turning=touch&&touch.id===e.pointerId
+ if(turning&&!touch.moved&&Math.hypot(e.clientX-touch.x,e.clientY-touch.y)>5)touch.moved=true
+ if(photos.active||turning&&touch.moved||document.pointerLockElement||keys.has('l')||e.buttons&4){
+  const finger=aimStart?.id===e.pointerId
+  const dx=finger?(e.clientX-aimStart.x)*.006:e.movementX*.003
+  const dy=finger?(e.clientY-aimStart.y)*.006:e.movementY*.003
+  if(finger){aimStart.x=e.clientX;aimStart.y=e.clientY}
+  yaw-=dx;pitch=clamp(pitch-dy,-1.55,1.55)
   camera.rotation.set(pitch,yaw,0,'YXZ')
  }
  locate(e);draw()
 }
-onpointerup=onpointercancel=e=>{photos.up(e);finish()}
-canvas.onwheel=e=>{e.preventDefault();if(photos.active)return;radius=clamp(radius-Math.sign(e.deltaY)*.25,.25,2);updateBrush()}
+onpointerup=onpointercancel=e=>{
+ if(aimStart?.id===e.pointerId)aimStart=null
+ if(photos.active)return photos.up(e)
+ if(drawing.active&&!stretch.active)return drawing.up(e)
+ if(touch&&touch.id===e.pointerId){
+  if(!touch.moved&&e.type==='pointerup')beginBrush(e)
+  touch=null
+ }
+ finish()
+}
+canvas.onwheel=e=>{
+ e.preventDefault()
+ if(photos.active)return
+ if(drawing.active&&!stretch.active)return drawing.wheel(e)
+ radius=clamp(radius-Math.sign(e.deltaY)*.25,.25,2);updateBrush()
+}
 $('look').onclick=()=>{
+ if(dialog.open)dialog.close()
  if(document.pointerLockElement)document.exitPointerLock()
  else canvas.requestPointerLock?.()?.catch(()=>{})
 }
@@ -465,9 +574,11 @@ document.onpointerlockchange=()=>{
  finish();cursor.set(0,0);draw()
  $('look').textContent=document.pointerLockElement?'Esc · Release':'F · Mouse look'
 }
-$('home').onclick=home
+$('home').onclick=()=>{dialog.close();home()}
+$('done').onclick=()=>dialog.close()
+$('journalOpen').onclick=()=>{dialog.close();showPanel(true)}
 function showPanel(album){
- keys.clear();photos.cancel();finish()
+ resetInput()
  if(document.pointerLockElement)document.exitPointerLock()
  $('guide').hidden=album
  $('album').hidden=!album
@@ -536,7 +647,7 @@ function mode(){
  $('flight').textContent=flying?'Flying · Shift ↓':ducked?'Ducking':grounded?'Walking · Space jumps':'Airborne'
 }
 function wake(){
- if(!moving&&ready){moving=true;previousTime=performance.now();requestAnimationFrame(move)}
+ if(!drawing.active&&!moving&&ready){moving=true;previousTime=performance.now();requestAnimationFrame(move)}
 }
 function jump(){
  const now=performance.now()
@@ -579,7 +690,7 @@ function physics(dt){
  const dir=new T.Vector3(keys.has('d')-keys.has('a'),flying?keys.has(' ')-keys.has('shift'):0,keys.has('s')-keys.has('w'))
  dir.normalize().applyAxisAngle(new T.Vector3(0,1,0),yaw)
  const sprint=!flying&&keys.has('shift')&&!exhausted&&!ducked
- dir.multiplyScalar(dt*(flying?(keys.has('e')?22:9):ducked?2.8:sprint?7:4.5))
+ dir.multiplyScalar(dt*(padId===null?1:.55)*(flying?(keys.has('e')?22:9):ducked?2.8:sprint?7:4.5))
  duckUntil=Math.max(0,duckUntil-dt)
  if(keys.has('c'))ducked=true
  else if(ducked&&!duckUntil&&!blocked(p.x,bodyY,p.z,false))ducked=false
@@ -623,6 +734,7 @@ function physics(dt){
  if(bodyY<floorY/4)home()
 }
 function move(now){
+ if(drawing.active){moving=false;return}
  let dt=Math.min(.1,(now-previousTime)/1000)
  previousTime=now
  while(dt>0){physics(Math.min(.008,dt));dt-=.008}
@@ -644,13 +756,14 @@ onkeydown=e=>{
   if(k==='escape'&&!document.pointerLockElement){photos.toggle();return}
   if(!['w','a','s','d','f','h','c','e',' ','shift'].includes(k))return
  }
- if(k==='v'){bridge.toggle();return}
- if(k==='escape'&&bridge.active){bridge.cancel();return}
+ if(k==='v'){stretch.toggle();return}
+ if(k==='escape'&&stretch.active){stretch.cancel();return}
+ if(drawing.active&&!['alt','z','h'].includes(k)&&!/^[1-8]$/.test(k))return
  if(k===' '||k==='alt'||k==='z')e.preventDefault()
  keys.add(k)
  if(k===' ')jump()
  wake()
- if(k==='g')eatNearby()
+ if(k==='g'&&metered())eatNearby()
  if(k==='f')$('look').click()
  if(k==='h')home()
  if(k==='b')$('axis').click()
@@ -660,11 +773,45 @@ onkeydown=e=>{
  if(k==='alt')draw()
 }
 onkeyup=e=>{keys.delete(e.key.toLowerCase());if(e.key.toLowerCase()==='c')wake();draw()}
-onblur=()=>{keys.clear();photos.cancel();finish()}
-onpagehide=()=>{finish();advanceFall(true)}
+const pad=$('pad')
+let padId=null
+function stopPad(){
+ if(padId===null)return
+ padId=null
+ pad.firstElementChild.style.transform=''
+ for(const k of ['w','a','s','d'])keys.delete(k)
+}
+pad.onpointerdown=e=>{
+ if(padId!==null)return
+ padId=e.pointerId;pad.setPointerCapture(padId);pad.onpointermove(e)
+}
+pad.onpointermove=e=>{
+ if(e.pointerId!==padId)return
+ const box=pad.getBoundingClientRect()
+ const dx=e.clientX-box.left-box.width/2,dy=e.clientY-box.top-box.height/2
+ const f=26/Math.max(26,Math.hypot(dx,dy))
+ pad.firstElementChild.style.transform='translate('+dx*f+'px,'+dy*f+'px)'
+ for(const [key,delta] of [['w',-dy],['s',dy],['a',-dx],['d',dx]]){
+  if(delta>8)keys.add(key)
+  else keys.delete(key)
+ }
+ wake()
+}
+pad.onpointerup=pad.onpointercancel=pad.onlostpointercapture=e=>{
+ if(e.pointerId===padId)stopPad()
+}
+function resetInput(){
+ stopPad();keys.clear();aimStart=touch=null;drawing.release();photos.cancel();finish()
+}
+onblur=resetInput
+onpagehide=()=>{resetInput();advanceFall(true)}
 onresize=()=>{
+ drawing.release();drawing.resize()
  renderer.setPixelRatio(Math.min(1,1440/innerWidth))
  renderer.setSize(innerWidth,innerHeight)
- camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();draw()
+ camera.aspect=innerWidth/innerHeight
+ // Keep the entrance in view on narrow portrait screens.
+ camera.fov=70+clamp(1-camera.aspect,0,.6)*36
+ camera.updateProjectionMatrix();draw()
 }
 onresize();updateBrush();start()

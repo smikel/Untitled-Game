@@ -5,7 +5,7 @@ const photos=(()=>{
  const storageKey='matter-meadows-wildlife-v1'
  const plateWidth=480
  const el=id=>document.getElementById(id)
- let best=[],active=false,drag=null,temporary=false,messageUntil=0
+ let best=[],active=false,drag=null,temporary=false,messageUntil=0,returnToDraw=false
  const found=()=>best.filter(Boolean).length
  const stars=n=>'★'.repeat(n)+'☆'.repeat(3-n)
  function tally(){
@@ -38,11 +38,16 @@ const photos=(()=>{
  }
  function toggle(){
   if(!ready||dialog.open)return
-  finish();advanceFall(true);bridge.leave();drag=null
+  resetInput();advanceFall(true);stretch.leave();drag=null
+  if(!active){
+   returnToDraw=drawing.active
+   if(returnToDraw)drawing.toggle()
+  }
   active=!active
   messageUntil=0
   document.body.classList.toggle('framing',active)
   el('cameraHud').hidden=!active
+  if(!active&&returnToDraw)drawing.toggle()
   cursor.set(0,0)
   draw()
  }
@@ -166,7 +171,8 @@ const photos=(()=>{
    plates.append(figure)
   })
  }
- el('journalBtn').onclick=el('back').onclick=toggle
+ el('journalBtn').onclick=()=>{dialog.close();toggle()}
+ el('back').onclick=toggle
  el('shoot').onclick=capture
  el('albumBtn').onclick=()=>showPanel(true)
  el('closeAlbum').onclick=()=>dialog.close()

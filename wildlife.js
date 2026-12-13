@@ -118,7 +118,7 @@ function startWildlife(){
   }
   if(photos.active)photos.track()
   updateCall(now)
-  if(visible&&!moving&&!falling&&button===null)renderer.render(scene,camera)
+  if(visible&&!moving&&!falling&&button===null)renderer.render(scene,sceneCamera())
  }
  setInterval(tick,80)
 }
@@ -128,7 +128,7 @@ function startWildlife(){
 const calls=[['sniff sniff','squeak!','snuffle..'],['growl..','yip!','woof!'],['tweet','chirp!','peep peep']]
 let caller=null,previousCaller=null,nextCall=Infinity,expires=0
 function callPosition(a){
- if(!a.model.visible)return null
+ if(!a.model.visible||drawing.active)return null
  const head=a.head.getWorldPosition(new THREE.Vector3())
  const distance=head.distanceTo(camera.position)
  if(distance>10)return null

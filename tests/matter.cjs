@@ -6,8 +6,14 @@ const p=await b.newPage({viewport:{width:1060,height:640}})
 p.on('pageerror',console.error)
 await p.goto(process.env.GAME_URL || 'http://127.0.0.1:3000/')
 await p.waitForFunction(()=>ready,null,{timeout:12000})
+await p.locator('#view').click()
+await p.locator('#remove').click()
 
-const state=()=>p.evaluate(()=>[seed,Array.from(chunks.values()).reduce((n,m)=>n+m.geometry.attributes.position.count,0),kind.reduce((a,b)=>Math.imul(a,31)+b|0,0),Array.from(changed.values()).reduce((sum,m)=>sum+m.size,0),density.reduce((a,b)=>a+b,0),density.reduce((a,b)=>Math.imul(a,31)+b|0,0)])
+// Entering Walk changes the streamed chunk centre. Compare complete meshes.
+const state=async()=>{
+ await p.waitForFunction(()=>!scheduled&&queue.length===0)
+ return p.evaluate(()=>[seed,Array.from(chunks.values()).reduce((n,m)=>n+m.geometry.attributes.position.count,0),kind.reduce((a,b)=>Math.imul(a,31)+b|0,0),Array.from(changed.values()).reduce((sum,m)=>sum+m.size,0),density.reduce((a,b)=>a+b,0),density.reduce((a,b)=>Math.imul(a,31)+b|0,0)])
+}
 let a=await state();console.log(a)
 await p.mouse.click(530,320)
 let c=await state();console.log(c);assert(c[4]<a[4])
@@ -16,6 +22,8 @@ await p.keyboard.press('r');await p.keyboard.press('8')
 await p.mouse.click(530,320,{button:'right'})
 let d=await state();console.log(d);assert(d[4]>a[4])
 await p.reload();await p.waitForFunction(()=>ready)
+await p.locator('#view').click()
+await p.locator('#remove').click()
 assert.deepEqual(await state(),d)
 await p.evaluate(()=>{
  brush.position.set(64,6,64)
@@ -26,6 +34,8 @@ await p.evaluate(()=>{
 const boundary=await state()
 assert(await p.evaluate(()=>['15,1,15','15,1,16','16,1,15','16,1,16'].every(key=>changed.has(key))))
 await p.reload();await p.waitForFunction(()=>ready)
+await p.locator('#view').click()
+await p.locator('#remove').click()
 assert.deepEqual(await state(),boundary)
 const result=await p.evaluate(()=>{
  home()
