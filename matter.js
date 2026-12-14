@@ -186,7 +186,7 @@ setInterval(()=>{
  if(!ready||document.hidden||dialog.open)return
  if(performance.now()>recoverAfter)stamina=Math.min(100,stamina+.5)
  if(stamina>=15)exhausted=false
- meters();forage.update()
+ meters();forage.update();kitchen.tick()
 },100)
 let db,seed,initial,original,ready=false
 const changed=new Map(),pending=new Set(),undo=[],stroke=new Map()
@@ -290,7 +290,7 @@ async function start(){
  dirty.clear()
 
  ready=true;photos.load();meters();save();drawing.home();home(true)
- for(const id of ['view','help','stretch','fish'])$(id).disabled=false
+ for(const id of ['view','help','stretch','fish','kitchenToggle'])$(id).disabled=false
  updateSelection();hint()
 }
 const names=['Grass','Earth','Stone','Sand','Pine','Wood','Gold','Lilac']
@@ -325,6 +325,7 @@ function updateSelection(pressed=null){
  $('remove').setAttribute('aria-pressed',current===0&&!stretch.active)
 }
 function choose(action){
+ if(kitchen.active())kitchen.leave()
  drawing.release();finish();stretch.leave()
  selected=action;updateSelection();hint();draw()
  if(mouse)$('hint').textContent=action===2?'Right-click or drag to add':'Left-click or drag to remove'
@@ -353,6 +354,7 @@ const stretch=createStretchTool()
 const companion=createCompanion()
 const forage=createForage()
 const fishing=createFishing()
+const kitchen=createMeadowKitchen()
 const butterflies=typeof createButterflies==='function'&&createButterflies({
  T,world:scene,focus:()=>drawing.active?drawing.focus:camera.position,
  ground:(x,z)=>x<=low/4+1||z<=low/4+1||x>=high/4-1||z>=high/4-1?null:originalLevel(x,z)-eye-.09,
@@ -394,7 +396,7 @@ function target(){
  if(drawing.active&&!stretch.active){brush.visible=false;return}
  sceneCamera().updateMatrixWorld()
  if(photos.active){brush.visible=false;photos.track();return}
- if(fishing.active){brush.visible=false;return}
+ if(fishing.active||kitchen.active()){brush.visible=false;return}
  if(column){
   brush.visible=true
   brush.position.copy(column.tip)
@@ -430,7 +432,7 @@ function draw(){
  $('undoLabel').textContent=stretch.anchored?'Cancel':'Undo'
  if(caller)updateCall(performance.now())
  companion.mark()
- forage.showPlants()
+ forage.showPlants();kitchen.update()
  butterflies?.update?.(performance.now())
  renderer.render(scene,sceneCamera())
 }
@@ -438,7 +440,7 @@ function home(firstFrame=false){
  stretch.leave()
  if(firstFrame!==true&&drawing.active)return drawing.home()
  enterMeadow(64,70)
- if(firstFrame===true){startWildlife();forage.load()}
+ if(firstFrame===true){startWildlife();forage.load();kitchen.load()}
  draw()
 }
 function enterMeadow(x,z){
@@ -608,6 +610,7 @@ canvas.onpointerdown=e=>{
   if(!touch)touch={id:e.pointerId,x:e.clientX,y:e.clientY,moved:false}
   return
  }
+ if(kitchen.active()){if(e.button===0)kitchen.interact();return}
  beginBrush(e)
 }
 canvas.onpointermove=e=>{
@@ -633,6 +636,7 @@ onpointerup=onpointercancel=e=>{
  if(touch&&touch.id===e.pointerId){
   if(!touch.moved&&e.type==='pointerup'){
    if(fishing.active)fishing.castOrReel()
+   else if(kitchen.active())kitchen.interact()
    else beginBrush(e)
   }
   touch=null
@@ -669,6 +673,7 @@ $('journalOpen').onclick=()=>{dialog.close();showPanel(true)}
 function showPanel(album){
  resetInput()
  if(document.pointerLockElement)document.exitPointerLock()
+ $('kitchenPanel').hidden=true
  $('guide').hidden=album
  $('album').hidden=!album
  dialog.classList.toggle('album',album)
@@ -677,11 +682,11 @@ function showPanel(album){
 }
 $('help').onclick=()=>showPanel(false)
 $('new').onclick=()=>{
- if(!ready||!confirm('Replace this island, its sculpting changes, food, pets and wildlife photos?'))return
+ if(!ready||!confirm('Replace this island, its sculpting, food, pets, wildlife photos and kitchen progress?'))return
  if(!db)return location.reload()
  const tx=db.transaction('world','readwrite')
  tx.objectStore('world').clear()
- tx.oncomplete=()=>{photos.clear();forage.clear();try{localStorage.removeItem(journalKey)}catch{};location.reload()}
+ tx.oncomplete=()=>{photos.clear();forage.clear();kitchen.clear();try{localStorage.removeItem(journalKey)}catch{};location.reload()}
 }
 // Sample the editable field directly so newly sculpted tunnels and ledges
 // take effect immediately, independent of the render distance.
@@ -1012,6 +1017,7 @@ onkeydown=e=>{
   if(k==='h')fishing.leave()
   else if(!['w','a','s','d','l','f','v','c','shift'].includes(k))return
  }
+ if(k==='e'&&kitchen.active()){e.preventDefault();kitchen.interact();return}
  if(k==='v'){stretch.toggle();return}
  if(k==='escape'&&stretch.active){stretch.cancel();return}
  if(k==='g'&&!stretch.active){eatNearby();return}

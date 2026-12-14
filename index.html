@@ -202,6 +202,7 @@ dialog.album{padding:15px}#plates{grid-template-columns:1fr}#plates figure{displ
  #resources{top:max(8px,env(safe-area-inset-top));left:50%;transform:translateX(-50%)}
 }
 </style>
+<link rel="stylesheet" href="kitchen.css">
 <canvas aria-label="Matter Meadows island"></canvas><div id="call" hidden></div>
 <header>
  <h1>Matter Meadows</h1>
@@ -230,6 +231,13 @@ dialog.album{padding:15px}#plates{grid-template-columns:1fr}#plates figure{displ
  <button id="pick" hidden><span id="pickLabel">Pick berries</span><span class="mouseKey" aria-hidden="true">X</span></button>
  <output id="pouch" hidden></output>
 </aside>
+<aside id="kitchenHud" aria-label="Meadow kitchen" hidden>
+ <div class="kitchen-head"><strong id="kitchenTarget">Meadow kitchen</strong><button id="kitchenLeave" aria-label="Put kitchen tools away" title="Put kitchen tools away">×</button></div>
+ <p id="kitchenCue"></p>
+ <button type="button" id="kitchenAction" hidden></button>
+ <div class="kitchen-bag"><output id="kitchenPocket" aria-label="Water, firewood and produce held"></output><button id="kitchenBook">Dish book</button></div>
+</aside>
+<span id="kitchenBadge" aria-hidden="true" hidden></span>
 <div id="fishingHud" hidden>
  <div id="fishNote" role="status"></div>
  <div id="fishTiming" aria-hidden="true" hidden><span id="fishZone"></span><span id="fishMarker"></span></div>
@@ -271,6 +279,7 @@ dialog.album{padding:15px}#plates{grid-template-columns:1fr}#plates figure{displ
    <button id="journalBtn" disabled>Camera <span id="found">0/5</span></button>
    <button id="journalOpen">Photo album</button>
    <button id="fish" aria-pressed="false" disabled>Go fishing</button>
+   <button id="kitchenToggle" aria-pressed="false" disabled>Meadow kitchen</button>
    <button id="unstick" class="walkOnly">Get unstuck</button>
   </div>
   <output id="foodStored" hidden></output>
@@ -304,6 +313,12 @@ dialog.album{padding:15px}#plates{grid-template-columns:1fr}#plates figure{displ
   </details>
   <small id="saved">Generating island…</small>
  </section>
+ <section id="kitchenPanel" hidden>
+  <div class="row"><h2 id="kitchenTitle">Meadow kitchen</h2><button id="kitchenClose" aria-label="Close kitchen">×</button></div>
+  <p id="kitchenPanelNote" role="status"></p>
+  <div id="kitchenControls" class="kitchen-controls"></div>
+  <div id="kitchenContents"></div>
+ </section>
  <section id="album" hidden>
   <h2>Wildlife journal</h2>
   <div id="goal"></div>
@@ -324,4 +339,6 @@ dialog.album{padding:15px}#plates{grid-template-columns:1fr}#plates figure{displ
 <script src="companion.js"></script>
 <script src="forage.js"></script>
 <script src="fishing.js"></script>
+<script src="kitchen-state.js"></script>
+<script src="kitchen.js"></script>
 <script src="matter.js"></script>

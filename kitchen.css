@@ -1,0 +1,30 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
+#kitchenHud{position:absolute;top:max(73px,calc(env(safe-area-inset-top) + 59px));right:max(15px,env(safe-area-inset-right));width:min(242px,calc(100% - 30px));padding:9px 11px 10px;border:1px solid var(--rim);border-radius:17px;background:var(--paper);box-shadow:var(--shadow);font-size:14px}
+.kitchen-active :is(#foraging,#eat),body.framing :is(#kitchenHud,#kitchenBadge){display:none!important}
+.kitchen-head,.kitchen-bag{display:flex;align-items:center;gap:8px;justify-content:space-between}
+.kitchen-head strong{font-size:16px}
+#kitchenHud p{margin:0 0 7px;font-size:13px;font-weight:600}
+#kitchenAction,.kitchen-primary{background:#16734f;color:#fff8dd}
+#kitchenAction{width:100%;padding:7px 12px;margin-bottom:6px}
+#kitchenBook{padding:6px 10px;white-space:nowrap}
+#kitchenLeave,#kitchenClose{min-width:44px;padding:3px;font-size:25px;line-height:1;background:transparent}
+#kitchenBadge{position:absolute;width:20px;height:20px;transform:translate(-50%,-50%) rotate(45deg);border:2px solid #fff9d5;border-radius:5px;box-shadow:0 1px 6px #102b25;pointer-events:none}
+#kitchenBadge::before{content:"";position:absolute;inset:5px;background:#fff9d5;border-radius:50%}
+#kitchenPanel h3{margin:.8rem 0 .35rem}
+#kitchenPanel p{font-size:15px;margin:6px 0 11px}
+.kitchen-controls{display:flex;flex-wrap:wrap;gap:7px}
+.kitchen-controls button{flex:1 1 120px}
+.kitchen-controls button[aria-pressed=true]{background:#cde6bd;box-shadow:inset 0 0 0 2px #29734d}
+.kitchen-controls button[aria-pressed=true]::before{content:"✓"}
+#kitchenContents{margin-top:12px}
+.kitchen-book-row{display:flex;gap:8px;justify-content:space-between;align-items:center;margin:5px 0}
+@media(pointer:coarse) and (max-width:600px),(pointer:coarse) and (max-height:480px){
+ #kitchenHud{top:calc(max(8px,env(safe-area-inset-top)) + 49px);right:var(--hudRight);width:min(214px,calc(100% - 20px));padding:5px 8px 8px}
+ #resources[data-limited=true]~#kitchenHud{top:calc(max(8px,env(safe-area-inset-top)) + 120px)}
+ #kitchenHud button{min-height:44px}
+ #kitchenHud .kitchen-head{min-height:35px}
+ .walking.kitchen-active #notice{top:auto;bottom:calc(var(--bottom) + 81px)}
+}
+@media(pointer:coarse) and (orientation:landscape) and (max-height:480px){
+ #resources[data-limited=true]~#kitchenHud{top:calc(max(8px,env(safe-area-inset-top)) + 49px)}
+}

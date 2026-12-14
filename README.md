@@ -51,6 +51,17 @@ Choose **More → Go fishing**. Walk to blue water or choose **To shore** to vis
 
 A catch gives you one fish. Eat it after a sprint or feed it to a new pet. Penguins prefer fish when you have one, but any food works for all five common animals. Pandas and squirrels only accept berries.
 
+## Grow and cook in the meadow
+
+Choose **More → Meadow kitchen**. The camp is by the starting meadow, in the same world as Draw, Walk, the wildlife and the shore. The **Dish book → Go to camp** button brings you back if you wander far away.
+
+1. Look at the coloured wild seed patch and **Gather seeds**. Refill the flask at the blue spring.
+2. Pick a garden bed and plant any seed you have. Water it once, then watch it sprout, fill out and ripen. Leave it to grow while you work on another bed or the fire. Harvest when it is ripe.
+3. Chop the fallen log twice for two pieces of firewood. At the stone ring, build the fire and light it. Each stack heats three cooking batches.
+4. At the fire, try any combination of collected crops and press **Cook**. Each pair tastes different, all three make a bigger pot, and single crops make a tasting bowl. Changing your mind before you press **Cook** does not spend anything. The dish book records discoveries and lets you eat a serving for up to 55 stamina.
+
+Walk and turn as usual. While using kitchen tools, **E**, a tap on the scene, or the context button acts on the highlighted nearby spot. Choose **Add** or **Remove** to put the kitchen tools away and sculpt again. Kitchen progress is stored locally with this island, apart from terrain and pets; it is reset with **New island**.
+
 ## Digging and eating
 
 - **Draw** stops at 6 m below each original ground column. **Walk** lets you dig deeper by moving closer: only matter within 6 m of your viewpoint can be removed, even by a large brush. The game tells you when you reach the limit. An entirely rejected cut leaves your reserve and undo history untouched.
@@ -91,7 +102,7 @@ The journal keeps only the highest-scoring shot per species. Use **Save JPG** be
 
 ## Browser tests
 
-Start the local server above. With Node.js, Playwright and Chromium installed, run `node tests/drawing.cjs` and the other files in `tests/`. Set `CHROMIUM_PATH` to your Chromium executable if it differs from `/usr/bin/chromium`. Set `GAME_URL` if using a different server. Each suite runs in a fresh browser context. Run one at a time on low-memory systems.
+Start the local server above. With Node.js, Playwright and Chromium installed, run `node tests/drawing.cjs` and the other files in `tests/`. Set `CHROMIUM_PATH` to your Chromium executable if it differs from `/usr/bin/chromium`. Set `GAME_URL` if using a different server. Each suite runs in a fresh browser context. For cooking, run `node tests/kitchen-rules.cjs` and `node tests/kitchen-browser.cjs`. The browser test completes two dishes on desktop and touch. Run one at a time on low-memory systems.
 
 ## License
 
