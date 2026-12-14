@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en-AU">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#090d23">
+  <title>Moonbloom · Matter Meadows</title>
+  <link rel="stylesheet" href="./moon.css">
+</head>
+<body>
+<main aria-label="Moonbloom flight deck">
+  <canvas id="flight" tabindex="0" aria-label="3D flight view. Drag to look, use the flight keys, or use the touch controls."></canvas>
+  <header>
+    <div class="identity"><a href="../" aria-label="Back to Matter Meadows">Matter Meadows</a><h1>Moonbloom</h1></div>
+    <div class="top-actions"><button id="home" type="button" title="Return to the same starting point without losing mission progress">↶ Home</button><button id="help" type="button" aria-haspopup="dialog">Controls</button></div>
+  </header>
+  <section class="brief" aria-label="Mission progress">
+    <span id="leg" class="eyebrow">FLIGHT LOG · 01 / 03</span>
+    <strong id="task">Recover the Moonbloom seed</strong>
+    <span id="guide">Follow the gold beacon out of the launch ring.</span>
+    <div class="cargo" aria-label="Cargo"><span id="seedTag">◇ Seed</span><span id="iceTag">◇ Ice</span><span id="gardenTag">◇ Bloom</span></div>
+  </section>
+  <div id="waypoint" class="waypoint" hidden aria-hidden="true"><span class="beacon"></span><span id="range"></span></div>
+  <div class="reticle" aria-hidden="true">+</div>
+  <div id="detail" role="status" aria-live="polite"></div>
+  <div id="win" class="win" hidden><span aria-hidden="true">✿</span><div><strong>A garden in the dark</strong><p>Your Moonbloom has opened. Keep flying or sculpt a little space garden.</p></div><button id="stay" type="button">Keep exploring</button></div>
+  <footer aria-label="Flight controls">
+    <div class="desktop-controls"><span><kbd>W A S D</kbd> thrust</span><span><kbd>Space</kbd> rise · <kbd>Shift</kbd> descend</span><span>Drag look · <kbd>E</kbd> boost</span></div>
+    <div id="stick" class="stick" aria-label="Drag to fly forward, back or sideways"><span aria-hidden="true">↑</span><span aria-hidden="true">←</span><span aria-hidden="true">→</span><span aria-hidden="true">↓</span><i></i></div>
+    <div class="flight-tools">
+      <div class="vertical"><button id="rise" type="button" aria-label="Rise">↑</button><button id="fall" type="button" aria-label="Descend">↓</button><button id="boost" type="button" aria-label="Boost">»</button></div>
+      <div class="tool-select"><button id="sculptMode" type="button" aria-pressed="false" title="Switch between cutting and adding matter"><span aria-hidden="true">−</span> Cut</button><button id="cut" type="button" disabled>Sculpt</button><button id="undo" type="button" disabled>Undo</button></div>
+      <button id="interact" class="primary" type="button" disabled>Fly to beacon</button>
+    </div>
+  </footer>
+  <noscript>Moonbloom needs JavaScript and WebGL for 3D flight.</noscript>
+  <dialog id="controls">
+    <form method="dialog"><div class="dialog-top"><h2>Fly the asteroid belt</h2><button aria-label="Close controls">×</button></div></form>
+    <p>You're already floating. <strong>W A S D</strong> thrust in the direction you look. <strong>Space</strong> rises, <strong>Shift</strong> descends, and <strong>E</strong> boosts. Drag the scene to look, or press <strong>F</strong> for mouse look. Arrow keys can turn and tilt.</p>
+    <p>On touch, drag the left pad to fly and drag the view to look. Hold the right arrows to rise or descend. Your thrusters gently slow the drift when released.</p>
+    <p>Follow the gold marker and get close to interact (<strong>X</strong>). At the ice seam, aim the crosshair at the rock. <strong>C</strong> sculpts, <strong>B</strong> swaps Cut and Add, and <strong>Z</strong> undoes the last brush.</p>
+    <p><strong>Home</strong> (<strong>H</strong>) puts you back at the launch ring without resetting cargo or the terrain. Progress is saved in this browser.</p>
+    <form method="dialog"><button class="primary">Back to flight</button></form>
+  </dialog>
+</main>
+<script src="../vendor/three.min.js"></script>
+<script src="./matter.js"></script>
+<script src="./moon.js"></script>
+</body>
+</html>
