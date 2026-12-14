@@ -47,7 +47,7 @@ The joystick and build controls share the bottom edge on phones. The free-mode m
 
 ## Go fishing
 
-Choose **More → Go fishing**. Walk to blue water or choose **To shore** to visit an open bank. **Cast**, then wait for a bite. Choose **Reel in!** when the dot is in the striped zone. The dot keeps sweeping back and forth; waiting is fine. Three mistimed presses let that fish go, and you can cast again right away. Tap the button or the water, or press Space or Enter. **Done** or Esc puts the rod away. Eat a fish or offer it to a penguin or fox to make friends. There is no bait to buy and the two-pet limit is unchanged.
+Choose **More → Go fishing**. Walk to blue water or choose **To shore** to visit an open bank. **Cast**, then wait for a bite. Choose **Reel in!** as the shrinking ring around the float meets the white target ring. The ring repeats until you reel, so waiting is fine. A closer match earns Nice, Great or Perfect quality. Find four different fish and track your best catches under **Log**. Three mistimed presses let that fish go, and you can cast again right away. Tap the button or the water, or press Space or Enter. **Done** or Esc puts the rod away. Eat a fish or offer it to a penguin or fox to make friends. There is no bait to buy and the two-pet limit is unchanged.
 
 A catch gives you one fish. Eat it after a sprint or feed it to a new pet. Penguins prefer fish when you have one, but any food works for all five common animals. Pandas and squirrels only accept berries.
 

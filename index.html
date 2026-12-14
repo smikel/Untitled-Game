@@ -52,12 +52,19 @@ footer svg{stroke-width:3;width:25px;height:25px}
 #fishNote{display:block;max-width:min(400px,85vw);margin:3px auto 9px}
 #cast{background:#117654;color:white;min-width:96px}
 #fishingHud button{padding:8px 12px;font-size:14px;min-height:44px}
-#fishTiming{position:relative;height:22px;width:min(235px,100%);margin:0 auto 10px;border:2px solid #435b53;border-radius:12px;background:#ecece1;box-sizing:border-box;pointer-events:none}
-#fishZone{position:absolute;inset-block:0;left:var(--zone-start);width:var(--zone-width);border-inline:2px solid #174936;background:repeating-linear-gradient(135deg,#97dca9 0 5px,#d5efb8 5px 10px)}
-#fishMarker{position:absolute;top:50%;left:var(--fish-pos);transform:translate(-50%,-50%);width:13px;height:13px;border-radius:50%;background:#182f2b;border:2px solid #fff;box-shadow:0 0 0 1px #182f2b}
-#fishTiming[data-in-zone=true] #fishMarker{border-radius:3px}
+#fishTiming{width:max-content;max-width:100%;margin:0 auto 8px;padding:3px 10px;border:1px solid #8eae9f;border-radius:12px;background:#e9eee3;color:#183f35;font-size:13px}
+#fishTiming[data-phase=reel]{border-color:#195742;background:#caefba;color:#133726;font-weight:900}
+#fishCue{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+#fishLog{margin:0 4px 8px;padding:2px 0;list-style:none;text-align:left;font-size:12px;max-height:32dvh;overflow:auto}
+#fishLog li{display:flex;justify-content:space-between;flex-wrap:wrap;column-gap:12px;padding:3px 5px;border-bottom:1px solid #244a3825}
+#fishLog li span{font-weight:600}
 .fishing:has(#fishTiming:not([hidden])) #pad{bottom:calc(var(--bottom) + 160px)}
+.fishing:has(#fishLog:not([hidden])) #pad{visibility:hidden}
 @media(pointer:coarse) and (orientation:landscape){.fishing:has(#fishTiming:not([hidden])) #pad{bottom:var(--bottom)}}
+@media(max-width:420px){
+ #fishingHud button{padding-inline:8px}
+ #cast{min-width:72px}
+}
 @media(max-width:380px){
  #resources{max-width:136px}
  #foraging{width:calc(100% - 178px)}
@@ -240,7 +247,10 @@ dialog.album{padding:15px}#plates{grid-template-columns:1fr}#plates figure{displ
 <span id="kitchenBadge" aria-hidden="true" hidden></span>
 <div id="fishingHud" hidden>
  <div id="fishNote" role="status"></div>
- <div id="fishTiming" aria-hidden="true" hidden><span id="fishZone"></span><span id="fishMarker"></span></div>
+ <p id="fishTiming" aria-hidden="true" hidden>Match the rings</p>
+ <span id="fishCue" role="status"></span>
+ <ul id="fishLog" aria-label="Catch log" hidden></ul>
+ <button id="fishLogBtn" type="button" aria-label="Catch log" aria-expanded="false" aria-controls="fishLog">Log 0/4</button>
  <button id="shore">To shore</button>
  <button id="cast">Cast</button>
  <button id="stopFishing">Done</button>
@@ -290,7 +300,7 @@ dialog.album{padding:15px}#plates{grid-template-columns:1fr}#plates figure{displ
    <p>Draw can dig 6 m below the original ground. In Walk, dig within 6 m of you. Move the view with two fingers, a middle drag or Space and drag. Pinch or scroll to zoom. Walk lets you explore on foot. If you fall in a hole, choose More → Get unstuck. Choose Draw to come back.</p>
    <p>Stretch (V) joins two solid spots with a strip of your material. Pick points 1–12 m apart and keep the rise at or below half the distance. Scroll to change the width. Pick Add or Remove to finish.</p>
    <p>Want a pet? Walk up to berries or mushrooms. Choose Pick (X), then face an animal and choose Feed (T). Up to two animals can follow you. Look for their hearts. In More, choose which pet to let roam by its coat colour and heart. Current and former pets are safe.</p>
-   <p>Go fishing in More. Choose To shore if you need water. Cast and wait for a bite. Reel when the dot reaches the striped zone. Eat your catch or offer it to a penguin or fox to make friends.</p>
+   <p>Go fishing in More. Choose To shore if you need water. Cast and wait for a bite. Reel when the shrinking ring around the float meets its target. A closer match lands a better-quality fish. Open Log to see which fish you have found. Eat your catch or offer it to a penguin or fox to make friends.</p>
    <p>Camera (P) takes pictures of the island. Drag to aim. Look for rabbits, foxes, chicks, penguins and sheep, then open your album (J).</p>
   </details>
   <details class="walkOnly" id="advanced">
