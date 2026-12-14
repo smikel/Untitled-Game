@@ -1,5 +1,5 @@
 'use strict';
-const T=THREE,$=id=>document.getElementById(id),canvas=$('flight'),M=MoonMatter;
+const T=THREE,$=id=>document.getElementById(id),canvas=$('flight'),M=MoonMatter,O=MoonOrbit;
 const scene=new T.Scene(),camera=new T.PerspectiveCamera(68,1,.075,580);
 scene.background=new T.Color(0x090d23);
 scene.fog=new T.FogExp2(0x0a1127,.0047);
@@ -87,14 +87,52 @@ const garden=rock('garden',v(18,3,-57),6.2,4,0x3c3563,0xa29bd7);
 rock('violet',v(20,-13,-26),4.3,2,0x392e63,0x896fbc);
 rock('sienna',v(-15,15,-58),4.6,7,0x46364b,0xa65e8c);
 rock('slate',v(-45,11,-29),5.7,6,0x283653,0x758cb6);
-const origin=v(0,0,20);
+// Atlas is a separate playground. The three mission anchors remain still.
+const atlasCenter=new T.Vector3(...O.well.center);
+const atlas=rock('atlas',atlasCenter,5.35,11,0x315467,0xa3c6bd);
+const atlasHalo=mesh(new T.TorusGeometry(6.7,.045,6,68),basic(0x8ae7e4,{transparent:true,opacity:.64}),atlasCenter);
+atlasHalo.rotation.x=Math.PI*.55;
+const innerRing=O.beltPath(12.5,.23,.16);
+const orbitRings=[innerRing,O.beltPath(18,.23,.16),O.beltPath(23,.41,.47),O.beltPath(29,.58,-.15)];
+for(const [i,path] of orbitRings.entries()){
+ const points=Array.from({length:129},(_,k)=>new T.Vector3(...path.sample(k*Math.PI/64)));
+ labelLine(scene,points,i===0?0x72eed7:0x739cbf,i===0?.53:.37);
+}
+const moving=[];
+for(const [i,r,a,size,phase] of [[0,1,.9,1.62,17],[1,1,3.68,1.95,19],[2,2,1.5,1.46,26],[3,2,4.4,2.15,29],[4,3,.36,1.62,33],[5,3,2.55,1.58,38],[6,3,5.25,2.32,41]]){
+ const path=orbitRings[r],body=rock('belt-'+i,new T.Vector3(...path.sample(a)),size,phase,
+  [0x344761,0x4c4669,0x3b5064][r-1],[0xb8b1bd,0x9ca0ce,0x8caebe][r-1]);
+ moving.push({body,path,phase:a});
+}
+let simTime=0;
+function moveBelt(time){
+ for(const {body,path,phase} of moving){
+  body.pos.set(...path.sample(phase+time*path.advance));
+  body.mesh.position.copy(body.pos);body.mesh.updateMatrixWorld();
+ }
+}
+const origin=v(0,0,20),gatePosition=v(33,4,-108);
+const gateView=new T.Group();gateView.position.copy(gatePosition);scene.add(gateView);
+mesh(new T.TorusGeometry(4.05,.23,6,54),mat(0x826fba,{emissive:0x5f4394,emissiveIntensity:.63}),null,gateView);
+mesh(new T.TorusGeometry(3.91,.062,6,56),basic(0xe7beff,{transparent:true,opacity:.9}),null,gateView);
+for(let j=0;j<10;j++){
+ const a=j*Math.PI/5;
+ mesh(new T.BoxGeometry(.26,.58,.34),basic(j%2?0xe4a8fc:0x83d4f5),v(Math.sin(a)*4.11,Math.cos(a)*4.11,0),gateView).rotation.z=-a;
+}
+const gateGuideGeometry=new T.BufferGeometry().setFromPoints(Array.from({length:26},(_,i)=>v(0,0,i*.32)));
+const gateGuide=new T.Line(gateGuideGeometry,new T.LineDashedMaterial({color:0xc992ff,dashSize:.29,gapSize:.24,transparent:true,opacity:.7}));
+gateGuide.computeLineDistances();gateView.add(gateGuide);
+rock('reach-slate',v(20,11,-84),4.7,48,0x484162,0xa09bd4);
+rock('reach-ember',v(44,-5,-94),5.1,53,0x54384a,0xe6a0a3);
+rock('reach-frost',v(43,15,-120),3.6,56,0x2e445f,0x9ad1e3);
+
 const launch=new T.Group();launch.position.set(0,0,25);scene.add(launch);
 mesh(new T.TorusGeometry(5.8,.27,8,56),mat(0xa6bdd7),null,launch);
 for(let i=0;i<8;i++){
  const a=Math.PI*2*i/8,r=5.8;
  mesh(new T.BoxGeometry(.32,.48,.65),basic(i%2?0x6efdde:0xffd683),v(Math.cos(a)*r,Math.sin(a)*r,0),launch).rotation.z=a;
 }
-const seedPoint=v(0,6.9,-6.7),icePoint=v(-19,-7.3,-30),plantPoint=v(16,5,-49.2);
+const seedPoint=v(0,3.1,-5.7),icePoint=v(-19,-7.3,-30),plantPoint=v(16,5,-49.2);
 const beacons=[];
 function orbitMarker(point,color){
  const root=new T.Group();root.position.copy(point);scene.add(root);
@@ -133,12 +171,19 @@ for(let i=0;i<12;i++){
  const leaf=mesh(new T.IcosahedronGeometry(.13+rand()*.2,0),basic(i%3?0xabecc8:0xffb8db),v(x,y,z),stems);
  leaf.scale.y=1.8;
 }
+const friends=typeof MoonFriends==='undefined'?null:MoonFriends.create(T,scene);
+const snacks=typeof MoonFriends==='undefined'?null:MoonFriends.snacks?.(T,scene);
+const snackIds=new Set();
 const saveKey='matter-moonbloom-flight-v1';
-let progress=0,previous=[];
+let progress=0,previous=[],routeOn=false,loops=0;
 try{
  const saved=JSON.parse(localStorage.getItem(saveKey));
  if(saved?.v===1){
   if(Number.isInteger(saved.progress)&&saved.progress>=0&&saved.progress<=3)progress=saved.progress;
+  if(Number.isSafeInteger(saved.loops)&&saved.loops>=0)loops=saved.loops;
+  if(snacks&&Array.isArray(saved.snacks))for(const id of saved.snacks.slice(0,snacks.size)){
+   if(typeof id==='string'&&snacks.hide(id)!==false)snackIds.add(id);
+  }
   if(Array.isArray(saved.edits))for(const [id,pairs] of saved.edits){
    const b=bodies.find(o=>o.id===id);
    if(!b||!Array.isArray(pairs))continue;
@@ -152,16 +197,17 @@ try{
  }
 }catch{}
 function save(){
- try{localStorage.setItem(saveKey,JSON.stringify({v:1,progress,edits:bodies.filter(b=>b.changed.size).map(b=>[b.id,[...b.changed].map(i=>[i,b.field[i]])])}))}catch{}
+ try{localStorage.setItem(saveKey,JSON.stringify({v:1,progress,loops,snacks:[...snackIds],edits:bodies.filter(b=>b.changed.size).map(b=>[b.id,[...b.changed].map(i=>[i,b.field[i]])])}))}catch{}
 }
 const legs=[
- {point:seedPoint,guide:'Follow the gold beacon to a seed capsule.',task:'Recover the Moonbloom seed',label:'Take seed',within:3.1},
+ {point:seedPoint,guide:'Fly within 4.5 m of the gold capsule, then press X or tap Take seed.',task:'Recover the Moonbloom seed',label:'Take seed',within:4.5},
  {point:icePoint,guide:'Find the ice seam. Aim at it and sculpt a piece free.',task:'Cut ice from the blue asteroid',label:'Aim and cut',within:6.4},
  {point:plantPoint,guide:'Take the seed and ice to the lighted garden dock.',task:'Start a garden in the dark',label:'Plant Moonbloom',within:3.4},
  {point:plantPoint,guide:'You planted a Moonbloom. Explore and sculpt the belt.',task:'Moonbloom is growing',label:'Garden planted',within:0}
 ];
 const position=origin.clone(),velocity=v(0,0,0),want=v(0,0,0),forward=v(0,0,-1),right=v(1,0,0),next=v(0,0,0);
 let yaw=0,pitch=0,ready=false,adding=false,near=false,hit=null,bloomStarted=progress===3?-100:0,now=0,noticeUntil=0;
+let drift=false,inOrbit=false,physicsCarry=0;
 const keys=new Set(),held=new Map(),stick={x:0,y:0,id:null},drag={x:0,y:0,id:null};
 const ray=new T.Raycaster();ray.far=8;const center=new T.Vector2(0,0);
 const locate=v(0,0,0);
@@ -179,9 +225,20 @@ function bodyBlocks(p){
  }
  return false;
 }
+function moveWithinWorld(p,vel){
+ const bound=145;
+ for(const axis of ['x','y','z']){
+  if(Math.abs(p[axis]-position[axis])<1e-6)continue;
+  next.copy(position);
+  next[axis]=T.MathUtils.clamp(p[axis],-bound,bound);
+  if(bodyBlocks(next)||Math.abs(p[axis])>bound){vel[axis]=0;continue}
+  position.copy(next);
+ }
+}
+const flightPosition=v(0,0,0),lastFlight=v(0,0,0);
 function thrust(dt){
  const control=k=>keys.has(k)||[...held.values()].includes(k);
- const speed=control('e')?22:10.6;
+ const fast=control('e'),speed=fast?22:10.6;
  const x=Number(control('d'))-Number(control('a'))+stick.x;
  const z=Number(control('w'))-Number(control('s'))+stick.y;
  const y=Number(control(' '))-Number(control('shift'));
@@ -194,17 +251,63 @@ function thrust(dt){
  want.copy(forward).multiplyScalar(z).addScaledVector(right,x);
  want.y+=y;
  if(want.lengthSq()>1)want.normalize();
- want.multiplyScalar(speed);
- velocity.lerp(want,1-Math.exp(-dt*(want.lengthSq()>0?7.2:7.9)));
- const bound=91;
- for(const axis of ['x','y','z']){
-  if(Math.abs(velocity[axis])<.01)continue;
-  next.copy(position);
-  next[axis]=T.MathUtils.clamp(next[axis]+velocity[axis]*dt,-bound,bound);
-  if(!bodyBlocks(next))position.copy(next);else velocity[axis]=0;
+ if(!drift){
+  // Assisted flight cancels drift on purpose so docking and carving stay easy.
+  want.multiplyScalar(speed);
+  velocity.lerp(want,1-Math.exp(-dt*(want.lengthSq()>0?7.2:7.9)));
+  flightPosition.copy(position).addScaledVector(velocity,dt);
+  moveWithinWorld(flightPosition,velocity);
+  return;
+ }
+ if(want.lengthSq()>1e-7)inOrbit=false;
+ const manual=want.multiplyScalar(fast?14:7.5).toArray();
+ // A fixed step keeps orbits stable when frame rate varies.
+ const step=1/120;
+ physicsCarry+=dt;
+ while(physicsCarry>=step){
+  physicsCarry-=step;
+  const next=O.velocityVerlet(position.toArray(),velocity.toArray(),manual,step);
+  velocity.set(...next.velocity);
+  if(velocity.lengthSq()>33**2)velocity.setLength(33);
+  flightPosition.set(...next.position);
+  moveWithinWorld(flightPosition,velocity);
  }
 }
+function setDrift(on,notify=true){
+ drift=on;inOrbit=false;physicsCarry=0;
+ $('drift').textContent=on?'Drift on':'Assist on';
+ $('drift').setAttribute('aria-pressed',String(on));
+ if(notify)say(on?'Drift on. Atlas pulls you nearby; release thrust to coast.':'Assist on. Thrusters damp the drift for docking and sculpting.');
+}
+function orbitHere(){
+ const candidate=O.insertOrbit(position.toArray()),r=position.distanceTo(atlasCenter);
+ if(!candidate){say(r<10?'Back away to the inner Atlas ring, about 12 m from its centre.':'Fly to the inner Atlas ring, about 12 m from its centre.');return}
+ setDrift(true,false);velocity.set(...candidate);inOrbit=true;
+ say('In orbit. Look around; thrust to leave or tap Drift on to brake.');
+}
+function flyGate(from,to){
+ if(from.z<=gatePosition.z||to.z>gatePosition.z)return;
+ const t=(from.z-gatePosition.z)/(from.z-to.z);
+ const x=from.x+(to.x-from.x)*t-gatePosition.x,y=from.y+(to.y-from.y)*t-gatePosition.y;
+ if(Math.hypot(x,y)>3.28)return;
+ loops++;save();
+ position.copy(origin);velocity.set(0,0,0);yaw=0;pitch=0;setDrift(false,false);
+ say('Outer Reach loop '+loops+' complete. Back at launch with your cargo.');
+}
 function say(s){if($('detail').textContent!==s){$('detail').textContent=s;noticeUntil=now+4.8}}
+function snackTag(){
+ $('snackTag').hidden=!snacks;
+ if(snacks)$('snackTag').textContent='🍩 Snacks '+snackIds.size+' / '+snacks.size;
+}
+snackTag();
+function catchSnack(){
+ const item=snacks?.near(position,snackIds);
+ if(!item)return;
+ const {id,label}=item;
+ snackIds.add(id);snacks.hide(id);snackTag();save();
+ $('snackNotice').textContent='Collected '+label;
+ if(!(progress===1&&near))say('Collected '+label+'.');
+}
 function cargo(){
  for(const [i,key] of ['seedTag','iceTag','gardenTag'].entries()){
   $(key).dataset.have=String(progress>i);
@@ -217,6 +320,19 @@ function cargo(){
  bloomGroup.visible=progress===3;stems.visible=progress===3;
 }
 cargo();
+function mark(target,element,maxX=.76){
+ const look=locate.copy(target).sub(position),back=look.dot(forward)<=.03;
+ locate.copy(target).project(camera);
+ let x=locate.x,y=locate.y;
+ if(back){x=-x||.85;y=-y||.15}
+ const needsEdge=back||Math.abs(x)>.77||Math.abs(y)>.64;
+ element.dataset.edge=String(needsEdge);
+ const limX=innerWidth<600?.61:maxX,loY=innerHeight>520?-.49:-.48;
+ const left=(T.MathUtils.clamp(x,-limX,limX)+1)*.5*innerWidth;
+ let top=(1-T.MathUtils.clamp(y,loY,.56))*.5*innerHeight;
+ if(element.id==='atlasMarker'&&left<Math.min(innerWidth*.52,320)&&top<innerHeight*.54)top=innerHeight*.54;
+ element.style.left=left+'px';element.style.top=top+'px';
+}
 function reach(){
  const leg=legs[progress],distance=position.distanceTo(leg.point);
  near=distance<leg.within;
@@ -224,23 +340,24 @@ function reach(){
  hit=ray.intersectObjects(bodies.map(b=>b.mesh),false)[0]??null;
  const rock=hit&&bodies.find(b=>b.mesh===hit.object);
  const iceAim=rock===ice&&hit.point.distanceTo(icePoint)<4.3;
- $('cut').disabled=!hit;$('undo').disabled=!previous.length;
+ $('remove').disabled=!hit;$('add').disabled=!hit;$('undo').disabled=!previous.length;
  const can=progress===1?near&&iceAim:near;
- $('interact').disabled=!can;
- $('interact').textContent=progress===1&&can?'Cut the ice':near||progress===3?leg.label:'Fly to beacon';
- $('range').textContent=(progress===0?'Seed':progress===1?'Ice':'Garden')+' · '+Math.ceil(distance)+' m';
+ $('interact').disabled=progress===3;
+ $('interact').dataset.near=String(can);
+ $('interact').textContent=progress===1&&can?'Remove ice':progress<3?leg.label+(can?'':' · '+Math.ceil(distance)+' m'):leg.label;
+ const delta=leg.point.y-position.y,vert=delta>1.6?' ↑ '+Math.round(delta)+' m':delta<-1.6?' ↓ '+Math.round(-delta)+' m':'';
+ $('range').textContent=(progress===0?'Seed':progress===1?'Ice':'Garden')+' · '+(can?'In reach':Math.ceil(distance)+' m'+vert);
  const w=$('waypoint');w.hidden=progress===3;
- if(progress<3){
-  const look=locate.copy(leg.point).sub(position),back=look.dot(forward)<=.03;
-  locate.copy(leg.point).project(camera);
-  let x=locate.x,y=locate.y;
-  if(back){x=-x||.85;y=-y||.15}
-  const needsEdge=back||Math.abs(x)>.77||Math.abs(y)>.64;
-  w.dataset.edge=String(needsEdge);
-  const limX=innerWidth<600?.61:.76,loY=innerHeight>520?-.49:-.48;
-  w.style.left=(((T.MathUtils.clamp(x,-limX,limX)+1)*.5)*innerWidth)+'px';
-  w.style.top=(((1-T.MathUtils.clamp(y,loY,.56))*.5)*innerHeight)+'px';
- }
+ if(progress<3)mark(leg.point,w);
+ const r=position.distanceTo(atlasCenter),status=inOrbit?'Orbiting':drift?(r<54?'Gravity drift':'Coasting'):'Docking assist';
+ const mode=$('gravityRange');
+ const range=Math.ceil(r)+' m · '+status;
+ if(mode.textContent!==range)mode.textContent=range;
+ const atlasMark=$('atlasMarker');atlasMark.hidden=false;
+ mark(atlasCenter,atlasMark);
+ const gateMark=$('gateMarker');gateMark.hidden=!routeOn;
+ if(routeOn){mark(gatePosition,gateMark);$('gateRange').textContent='Return arch · '+Math.ceil(position.distanceTo(gatePosition))+' m';}
+ $('orbit').dataset.ready=String(!!O.insertOrbit(position.toArray()));
  if(near&&progress===1&&!iceAim)say('Aim the crosshair at the pale ice seam.');
  else if($('detail').textContent==='Aim the crosshair at the pale ice seam.')say('');
 }
@@ -267,8 +384,13 @@ function sculpt(add=adding){
  if(earned)advance();else{save();say(add?'Added asteroid matter.':'Cut asteroid matter.')}
 }
 function useBeacon(){
- if(!near){say('Fly in close to the beacon first.');return;}
- if(progress===1){if($('interact').disabled){say('Aim the crosshair at the pale ice seam.');return;}sculpt(false);}
+ if(progress===3)return;
+ if(!near){
+  const target=legs[progress],delta=target.point.y-position.y;
+  const help=Math.abs(delta)>1.6?(delta>0?' Rise to the gold marker.':' Descend to the gold marker.'):' Follow the gold marker.';
+  say('Fly within '+target.within+' m to '+target.label.toLowerCase()+'.'+help);return;
+ }
+ if(progress===1){if($('interact').dataset.near!=='true'){say('Aim the crosshair at the pale ice seam.');return;}useBrush(false);}
  else if(progress<3)advance();
 }
 function undo(){
@@ -283,31 +405,46 @@ function undo(){
  if(last.reward)progress=last.progress;
  rebuild(last.b);cargo();save();say('Restored the last brush.');
 }
-function toggleSculpt(){
- adding=!adding;
- $('sculptMode').setAttribute('aria-pressed',String(adding));
- $('sculptMode').innerHTML=adding?'<span aria-hidden="true">+</span> Add':'<span aria-hidden="true">−</span> Cut';
+function selectSculpt(add){
+ adding=add;
+ $('remove').setAttribute('aria-pressed',String(!adding));
+ $('add').setAttribute('aria-pressed',String(adding));
+}
+function useBrush(add=adding){
+ selectSculpt(add);orient();reach();sculpt(add);
 }
 function home(){
  position.copy(origin);velocity.set(0,0,0);yaw=0;pitch=0;
+ setDrift(false,false);
  say('Back at launch. Cargo and sculpted matter are unchanged.');
 }
 $('home').onclick=home;$('stay').onclick=()=>{$('win').hidden=true;canvas.focus()};
-$('interact').onclick=useBeacon;$('cut').onclick=()=>sculpt();$('undo').onclick=undo;
-$('sculptMode').onclick=toggleSculpt;
+$('interact').onclick=()=>{orient();reach();useBeacon()};
+$('remove').onclick=()=>useBrush(false);$('add').onclick=()=>useBrush(true);$('undo').onclick=undo;
+$('drift').onclick=()=>setDrift(!drift);$('orbit').onclick=orbitHere;
+$('loop').onclick=()=>{
+ routeOn=!routeOn;$('loop').setAttribute('aria-pressed',String(routeOn));
+ if(routeOn)say('Follow the purple marker and fly through the return arch from this side.');
+ else say('Outer Reach marker hidden. The arch is still open.');
+};
 const dialog=$('controls');
 function clearInput(){keys.clear();held.clear();stick.id=null;stick.x=stick.y=0;drag.id=null;paintStick()}
 $('help').onclick=()=>{clearInput();if(document.pointerLockElement)document.exitPointerLock();dialog.showModal()};
 dialog.addEventListener('close',()=>canvas.focus());
+document.addEventListener('click',e=>{
+ if(e.detail>0&&e.target.closest?.('button')&&!dialog.open)canvas.focus({preventScroll:true});
+});
 function key(e){
  const k=e.key.toLowerCase();
  if(e.ctrlKey||e.metaKey||e.altKey||dialog.open)return;
  if((e.target instanceof HTMLButtonElement)&&(k===' '||k==='enter'))return;
  if(['w','a','s','d',' ','shift','e','arrowleft','arrowright','arrowup','arrowdown'].includes(k)){e.preventDefault();keys.add(k);return}
  if(e.repeat)return;
- if(k==='x')useBeacon();
- else if(k==='c')sculpt();
- else if(k==='b')toggleSculpt();
+ if(k==='x'){orient();reach();useBeacon();}
+ else if(k==='c')useBrush();
+ else if(k==='b')selectSculpt(!adding);
+ else if(k==='m')setDrift(!drift);
+ else if(k==='o')orbitHere();
  else if(k==='z')undo();
  else if(k==='h')home();
  else if(k==='f'){try{const result=canvas.requestPointerLock();result?.catch(()=>say('Mouse look blocked. Drag the view instead.'))}catch{say('Mouse look blocked. Drag the view instead.')}}
@@ -352,6 +489,7 @@ for(const b of document.querySelectorAll('button:not(#rise):not(#fall):not(#boos
   const old=start;start=null;
   if(e.pointerType!=='touch'||!old||old.id!==e.pointerId||Math.hypot(e.clientX-old.x,e.clientY-old.y)>13||b.disabled)return;
   tappedAt=performance.now();b.click();
+  if(!dialog.open)canvas.focus({preventScroll:true});
  });
  b.addEventListener('click',e=>{
   if(e.isTrusted&&(e.pointerType==='touch'||e.sourceCapabilities?.firesTouchEvents)&&performance.now()-tappedAt<450){e.preventDefault();e.stopImmediatePropagation();}
@@ -371,7 +509,7 @@ function tick(t){
  now=t*.001;
  const dt=Math.min(.055,last?now-last:.016);
  last=now;
- if(!dialog.open)thrust(dt);
+ if(!dialog.open){simTime+=dt;moveBelt(simTime);friends?.update(simTime);snacks?.update(simTime);lastFlight.copy(position);thrust(dt);flyGate(lastFlight,position);catchSnack();}
  orient();
  if(t>=uiAt){if(now>noticeUntil)say('');reach();uiAt=t+66;}
  for(const b of beacons){
