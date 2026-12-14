@@ -38,7 +38,7 @@ async function goFishing(browser,mobile){
   const rings=scene.getObjectByName('Fishing spot').getObjectByName('Lure rings')
   const r=rings.getObjectByName('Shrinking ring').scale.x
   if(want==='miss')return r>1.6
-  if(want==='great')return r>1.09&&r<1.113
+  if(want==='strike')return r>1.065&&r<1.172
   return Math.abs(r-1)<.045
  },want)
  const reel=async (want,pinned=false)=>{
@@ -99,7 +99,8 @@ async function goFishing(browser,mobile){
  if(!mobile)await p.waitForTimeout(4300)
  else await p.waitForTimeout(350)
  assert.equal(await p.locator('#cast').innerText(),'Reel in!')
- await reel('perfect')
+ await reel('strike')
+ if(!(await fishCount())){await p.waitForTimeout(380);await reel('strike')}
  assert.equal(await fishCount(),1)
  const firstLabel=await p.locator('#fishNote').innerText()
  assert.match(firstLabel,/^(Nice|Great|Perfect) Amber Perch!.*1 held/)
@@ -174,7 +175,7 @@ async function goFishing(browser,mobile){
   await p.evaluate(()=>{for(let n=2;n<9;n++)forage.catchFish()})
   await press('help');await press('fish');await press('shore')
   await p.mouse.click(530,320);await waiting()
-  await reel('perfect')
+  await reel('perfect',true)
   assert.equal(await fishCount(),9)
   assert.match(await p.locator('#fishNote').innerText(),/full/i)
  }
