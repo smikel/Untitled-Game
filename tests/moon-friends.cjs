@@ -1,0 +1,40 @@
+const assert=require('node:assert/strict')
+const T=require('../shared/vendor/three.min.js')
+const MoonFriends=require('../space/friends.js')
+const scene=new T.Scene(),friends=MoonFriends.create(T,scene)
+let meshes=0,vertices=0,lights=0
+friends.group.traverse(x=>{if(x.isLight)lights++;if(x.isMesh){meshes++;vertices+=x.geometry.getAttribute('position').count}})
+assert.equal(lights,0)
+assert(meshes<=14,'companions should stay cheap to draw')
+assert(vertices<=55000,'companion mesh vertex budget')
+assert.equal(friends.group.children.length,4)
+const clean=friends.group.children.map(c=>c.position.toArray())
+for(let t=0;t<=80;t+=.25){
+ friends.update(t)
+ for(const child of friends.group.children){
+  const p=child.position
+  assert(Math.abs(p.x)>6.7&&Math.abs(p.x)<12,'sidebar flight must not cross seed corridor')
+  assert(p.z>-27&&p.z<-9)
+  assert(p.y>-5&&p.y<4)
+ }
+}
+assert(friends.group.children.some((c,i)=>c.position.distanceTo(new T.Vector3(...clean[i]))>.25))
+friends.update(0)
+assert.deepEqual(friends.group.children.map(c=>c.position.toArray()),clean)
+console.log('4 animated background friends; '+meshes+' draws, '+vertices+' mesh vertices, no lights or center-path overlap.')
+const snacks=MoonFriends.snacks(T,scene),picked=new Set()
+assert.equal(snacks.size,6)
+let foodMeshes=0,foodVertices=0
+snacks.group.traverse(g=>{if(g.isMesh){foodMeshes++;foodVertices+=g.geometry.attributes.position.count}})
+assert(foodMeshes<=6);assert(foodVertices<=12000)
+assert.deepEqual(snacks.near(new T.Vector3(0,0,13.3),picked),{id:'doughnut-pink',label:'Strawberry doughnut'})
+picked.add('doughnut-pink')
+assert.equal(snacks.near(new T.Vector3(0,0,13.3),picked),null)
+assert.equal(snacks.near(new T.Vector3(0,7,-6),picked),null)
+assert.equal(snacks.hide('unknown'),false)
+assert.equal(snacks.hide('doughnut-pink'),true);picked.clear()
+assert.equal(snacks.near(new T.Vector3(0,0,13.3),picked),null)
+assert.deepEqual(snacks.near(new T.Vector3(3.4,1.42,7.5),picked),{id:'cookie-mint',label:'Mint star cookie'})
+snacks.update(200)
+assert.deepEqual(snacks.near(new T.Vector3(-3.65,-1.35,5.1),picked),{id:'berry-rocket',label:'Rocket strawberry'})
+console.log('Six food pickups, '+foodMeshes+' draws, '+foodVertices+' mesh vertices, deterministic hide and proximity.')

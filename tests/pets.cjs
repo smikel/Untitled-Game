@@ -1,5 +1,5 @@
 const {chromium}=require('playwright'),assert=require('node:assert/strict')
-const url=process.env.GAME_URL||'http://127.0.0.1:3000/'
+const url=process.env.GAME_URL||'http://127.0.0.1:3000/meadows/'
 const picnic='matter-meadows-picnic-v1'
 async function play(browser,mobile){
  const p=await browser.newPage({viewport:mobile?{width:390,height:844}:{width:1366,height:768},isMobile:mobile,hasTouch:mobile})

@@ -1,5 +1,5 @@
 const {chromium}=require('playwright'),assert=require('node:assert/strict')
-const target=process.env.GAME_URL||'http://127.0.0.1:3000/'
+const target=process.env.GAME_URL||'http://127.0.0.1:3000/meadows/'
 const overlaps=(a,b)=>a.x<b.x+b.width&&b.x<a.x+a.width&&a.y<b.y+b.height&&b.y<a.y+a.height
 async function verify(browser,width,height){
  const p=await browser.newPage({viewport:{width,height},isMobile:true,hasTouch:true,reducedMotion:'reduce'})

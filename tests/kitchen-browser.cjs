@@ -1,5 +1,5 @@
 const {chromium}=require('playwright'),assert=require('node:assert/strict')
-const url=process.env.GAME_URL||'http://127.0.0.1:3000/'
+const url=process.env.GAME_URL||'http://127.0.0.1:3000/meadows/'
 const key='matter-meadows-kitchen-v1'
 const sites={seed:[64,67.15,.53],water:[61.7,66.65,.38],bed0:[61.9,64.85,.37],bed1:[64,64.85,.37],bed2:[66.1,64.85,.37],wood:[67.65,66.7,.37],fire:[66.25,68.05,.36]}
 async function play(browser,mobile){

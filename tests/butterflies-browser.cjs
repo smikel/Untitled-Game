@@ -1,5 +1,5 @@
 const {chromium}=require('playwright'),assert=require('node:assert/strict')
-const url=process.env.GAME_URL||'http://127.0.0.1:3000/'
+const url=process.env.GAME_URL||'http://127.0.0.1:3000/meadows/'
 ;(async()=>{
  const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',args:['--no-sandbox','--enable-unsafe-swiftshader']})
  try{

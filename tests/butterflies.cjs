@@ -1,6 +1,6 @@
 const assert=require('node:assert/strict')
-const {butterflySites,butterflyFlight,createButterflies}=require('../butterflies.js')
-const T=require('../vendor/three.min.js')
+const {butterflySites,butterflyFlight,createButterflies}=require('../meadows/butterflies.js')
+const T=require('../shared/vendor/three.min.js')
 const scene=new T.Scene()
 const focus={x:64,z:70}
 let visible=true,dug=false,build=false
@@ -34,7 +34,7 @@ console.log('Butterflies and flowers animate, recycle, and disappear from edited
 
 // Exercise real seeded island heights and the walking entry camera at both aspect ratios.
 const fs=require('node:fs'),path=require('node:path')
-const src=name=>fs.readFileSync(path.join(__dirname,'..',name),'utf8')
+const src=name=>fs.readFileSync(path.join(__dirname,'..','meadows',name),'utf8')
 const matter=src('matter.js')
 const solid=matter.slice(matter.indexOf('function solid('),matter.indexOf('const eye='))
 const original=matter.slice(matter.indexOf('function originalLevel('),matter.indexOf('// A freshly drawn ring'))

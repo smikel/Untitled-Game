@@ -5,7 +5,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
   const p=await b.newPage({viewport:{width:1060,height:640}})
   const errors=[]
   p.on('pageerror',e=>errors.push(e.message))
-  await p.goto(process.env.GAME_URL||'http://127.0.0.1:3000/')
+  await p.goto(process.env.GAME_URL||'http://127.0.0.1:3000/meadows/')
   await p.waitForFunction(()=>ready)
   const press=id=>p.locator('#'+id).click()
   await press('view');await press('help');await p.locator('#advanced summary').click()

@@ -1,5 +1,5 @@
 const {chromium}=require('playwright'),assert=require('node:assert/strict')
-const url=process.env.GAME_URL||'http://127.0.0.1:3000/'
+const url=process.env.GAME_URL||'http://127.0.0.1:3000/meadows/'
 async function play(b,mobile){
  const p=await b.newPage({viewport:mobile?{width:390,height:844}:{width:1060,height:640},hasTouch:mobile,isMobile:mobile})
  p.setDefaultTimeout(8000)

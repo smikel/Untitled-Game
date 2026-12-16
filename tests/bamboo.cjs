@@ -1,5 +1,5 @@
 const {chromium}=require('playwright'),assert=require('node:assert/strict')
-const url=process.env.GAME_URL||'http://127.0.0.1:3000/'
+const url=process.env.GAME_URL||'http://127.0.0.1:3000/meadows/'
 const offline=url.startsWith('file:')
 async function launch(){
  return chromium.launch({executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',args:['--no-sandbox','--enable-unsafe-swiftshader']})
@@ -141,7 +141,7 @@ async function placement(which,near,inhabited){
  if(!offline){
   // Exercise all possible island rolls. Terrain can still reject sites.
   const fs=require('node:fs')
-  const plan=Function(fs.readFileSync(require.resolve('../bamboo.js'),'utf8')+';return bambooPlan')()
+  const plan=Function(fs.readFileSync(require.resolve('../meadows/bamboo.js'),'utf8')+';return bambooPlan')()
   let local=0,pandas=0,both=0
   for(let seed=1;seed<=99999;seed++){
    const {near,inhabited}=plan(seed)

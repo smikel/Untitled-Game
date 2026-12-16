@@ -4,7 +4,7 @@ const b=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||'/usr/b
 try{
 const p=await b.newPage({viewport:{width:1060,height:640}})
 p.on('pageerror',console.error)
-await p.goto(process.env.GAME_URL || 'http://127.0.0.1:3000/')
+await p.goto(process.env.GAME_URL || 'http://127.0.0.1:3000/meadows/')
 await p.waitForFunction(()=>ready,null,{timeout:12000})
 await p.locator('#view').click()
 

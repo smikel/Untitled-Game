@@ -1,5 +1,5 @@
 const {chromium}=require('playwright'),assert=require('node:assert/strict')
-const url=process.env.GAME_URL||'http://127.0.0.1:3000/'
+const url=process.env.GAME_URL||'http://127.0.0.1:3000/meadows/'
 async function check(browser,touch){
  const viewport=touch?{width:390,height:844}:{width:1280,height:640}
  const p=await browser.newPage({viewport,hasTouch:touch,isMobile:touch})

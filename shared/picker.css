@@ -1,0 +1,25 @@
+:root{color-scheme:dark;font-family:system-ui,sans-serif;background:#111e25;color:#fff9e9}
+*{box-sizing:border-box}
+body{margin:0;min-height:100svh;background:radial-gradient(ellipse at 15% 15%,#23473d,transparent 55%),radial-gradient(ellipse at 89% 72%,#292f53,transparent 59%),#111e25}
+main{max-width:68rem;margin:auto;padding:clamp(2rem,8vw,5rem) clamp(1rem,5vw,3rem) 2rem}
+header{max-width:45rem;margin-bottom:clamp(1.5rem,4vw,2.8rem)}
+.eyebrow,.kicker{font-weight:700;letter-spacing:.14em;text-transform:uppercase}
+.eyebrow{color:#e6d29b;margin:0 0 1rem}
+.eyebrow span{margin-right:.35em}
+h1{margin:0;font-family:Georgia,serif;font-size:clamp(2.65rem,8vw,5.7rem);line-height:.98;letter-spacing:-.045em}
+.intro,.footer{color:#d2dedb;line-height:1.55}
+.intro{font-size:1.12rem;max-width:32rem}
+.games{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(.85rem,3vw,1.6rem)}
+.game{--accent:#e6edb8;display:grid;grid-template-rows:auto 1fr;color:inherit;background:#203b39;text-decoration:none;border:1px solid #779a8a;border-radius:1.2rem;overflow:hidden;box-shadow:0 .75rem 2.2rem #0b11184a}
+.moon{--accent:#ebd8ff;background:#252e48;border-color:#887da2}
+.landscape{display:block;aspect-ratio:2.8;overflow:hidden}
+.landscape svg{display:block;width:100%;height:100%}
+.details{display:flex;flex-direction:column;align-items:flex-start;gap:.65rem;padding:1.25rem 1.35rem 1.4rem}
+.kicker{color:var(--accent);font-size:.86rem}
+.details strong{font:700 clamp(1.6rem,4vw,2.4rem)/1.1 Georgia,serif}
+.description{line-height:1.5;color:#f0eee7}
+.play{display:inline-flex;align-items:center;min-height:44px;margin-top:auto;padding:.5rem .8rem;border-radius:.55rem;background:var(--accent);color:#1c2731;font-weight:750}
+.game:focus-visible{outline:3px solid #fff2a4;outline-offset:5px}
+@media(hover:hover){.game:hover{border-color:var(--accent)}.game:hover .play{text-decoration:underline;text-underline-offset:.2em}}
+.footer{margin:1.4rem 0 0;font-size:.95rem}
+@media(max-width:38rem){.games{grid-template-columns:1fr}.landscape{aspect-ratio:3}.details{padding:1rem 1.1rem}}

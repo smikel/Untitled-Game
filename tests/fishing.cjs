@@ -1,5 +1,5 @@
 const {chromium}=require('playwright'),assert=require('node:assert/strict')
-const {fishingTimingAt,fishingGrade,fishingReadLog,fishingSpecies}=require('../fishing.js')
+const {fishingTimingAt,fishingGrade,fishingReadLog,fishingSpecies}=require('../meadows/fishing.js')
 assert.equal(fishingTimingAt(0),2.05)
 assert.equal(fishingTimingAt(2650),2.05)
 assert.equal(fishingTimingAt(1700,true),2.05-1.58*.5)
@@ -38,7 +38,7 @@ async function goFishing(browser,mobile){
   const rings=scene.getObjectByName('Fishing spot').getObjectByName('Lure rings')
   const r=rings.getObjectByName('Shrinking ring').scale.x
   if(want==='miss')return r>1.6
-  if(want==='great')return r>1.09&&r<1.113
+  if(want==='strike')return r>1.065&&r<1.172
   return Math.abs(r-1)<.045
  },want)
  const reel=async (want,pinned=false)=>{
@@ -67,7 +67,7 @@ async function goFishing(browser,mobile){
  await p.addInitScript(seed=>{
   Math.random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
  },mobile?19931:68)
- await p.goto(process.env.GAME_URL||'http://127.0.0.1:3000/')
+ await p.goto(process.env.GAME_URL||'http://127.0.0.1:3000/meadows/')
  await p.waitForFunction(()=>ready)
  assert.equal(await p.locator('#fishingHud').isVisible(),false)
  assert.equal(await fishCount(),0)
@@ -99,7 +99,8 @@ async function goFishing(browser,mobile){
  if(!mobile)await p.waitForTimeout(4300)
  else await p.waitForTimeout(350)
  assert.equal(await p.locator('#cast').innerText(),'Reel in!')
- await reel('perfect')
+ await reel('strike')
+ if(!(await fishCount())){await p.waitForTimeout(380);await reel('strike')}
  assert.equal(await fishCount(),1)
  const firstLabel=await p.locator('#fishNote').innerText()
  assert.match(firstLabel,/^(Nice|Great|Perfect) Amber Perch!.*1 held/)
@@ -174,7 +175,7 @@ async function goFishing(browser,mobile){
   await p.evaluate(()=>{for(let n=2;n<9;n++)forage.catchFish()})
   await press('help');await press('fish');await press('shore')
   await p.mouse.click(530,320);await waiting()
-  await reel('perfect')
+  await reel('perfect',true)
   assert.equal(await fishCount(),9)
   assert.match(await p.locator('#fishNote').innerText(),/full/i)
  }

@@ -1,354 +1,44 @@
 <!doctype html>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Matter Meadows</title>
-<style>
-:root{--ink:#173f3a;--paper:#fffbed;--rim:rgba(23,53,43,.18);--shadow:0 3px 0 #163e3833,0 6px 20px #1c41312b;--bottom:max(15px,env(safe-area-inset-bottom))}
-*{box-sizing:border-box}
-[hidden]{display:none!important}
-body{margin:0;background:#9cdfea;color:var(--ink);font:700 15px/1.35 system-ui,sans-serif;overflow:hidden;overscroll-behavior:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
-canvas{display:block;touch-action:none;cursor:crosshair}
-svg{display:block;width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}
-button,summary{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
-button{border:0;padding:9px 14px;min-height:46px;border-radius:15px;display:inline-flex;justify-content:center;align-items:center;gap:7px;background:#e8ece0}
-button:focus-visible,summary:focus-visible{outline:3px solid #2863bf;outline-offset:3px}
-button:disabled{opacity:.45;cursor:default}
-button:not(:disabled):active{transform:scale(.96)}
-@media(hover:hover){button:not(:disabled):hover{filter:brightness(.94)}}
-header,footer,#hint,#aim,#resources,#pad,#call,#saveAlert{position:absolute}
-header{top:max(15px,env(safe-area-inset-top));left:max(15px,env(safe-area-inset-left));right:max(15px,env(safe-area-inset-right));display:flex;align-items:center;justify-content:space-between;pointer-events:none}
-h1{font-size:clamp(19px,3vw,31px);font-weight:1000;line-height:1;letter-spacing:-.055em;margin:0;color:#fffbed;text-shadow:0 2px 1px var(--ink),0 0 7px #14342985}
-nav{display:flex;gap:9px;pointer-events:auto}
-nav button,footer,#hint,dialog,#resources,#saveAlert{background:var(--paper);box-shadow:var(--shadow);border:1px solid var(--rim)}
-#help svg{stroke-width:4.5}
-#help,#done{width:46px;border-radius:50%;padding:0}
-body:not(.walking) .walkOnly,.walking .drawOnly,body:not(.walking) #pad{display:none}
-footer,#hint,#aim{left:50%;transform:translateX(-50%)}
-footer{bottom:var(--bottom);display:flex;gap:4px;padding:6px;border-radius:24px}
-footer button{min-width:96px;min-height:56px;border-radius:18px;background:transparent;font-size:17px;padding:8px 19px}
-footer svg{stroke-width:3;width:25px;height:25px}
-.mouse #remove{order:-1}
-.mouseKey{display:none}
-.mouse .mouseKey{display:inline-block;padding:2px 6px;font:700 11px system-ui;border:1px solid currentColor;border-radius:6px;opacity:.8}
-#notice{position:absolute;bottom:calc(var(--bottom) + 84px);left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;border-radius:18px;padding:10px 16px;width:max-content;max-width:94%;text-align:center;pointer-events:none}
-#notice:not([hidden])~#hint{display:none}
-#eat{pointer-events:auto;width:100%;margin-top:8px;color:white;background:#117654;font-size:14px;padding:7px}
-#eat .mouseKey{font-size:12px}
-.stretching :is(#eat,#foraging),.fishing :is(footer,#eat,#foraging,#hint,#notice,#aim,#call),body:not(.walking) #foraging{display:none}
-#foraging{position:absolute;top:max(73px,calc(env(safe-area-inset-top) + 59px));right:max(15px,env(safe-area-inset-right));display:grid;justify-items:end;gap:7px;width:min(176px,calc(100% - 210px));pointer-events:none}
-#foraging button,#pouch,#fishingHud{background:var(--paper);box-shadow:var(--shadow);border:1px solid var(--rim);font-size:14px}
-#foraging button{pointer-events:auto;padding:7px 12px;gap:5px}
-#foraging svg{width:19px;height:19px;stroke:none;fill:#be3152}
-#pick{order:-1}
-@media(min-width:540px){#foraging{width:214px}}
-#foraging #feed,#petList button{background:#fff0f0;color:#882346}
-#feed span small{display:block;font-weight:600}
-#pouch{border-radius:12px;padding:6px 9px;text-align:right;font-size:12px}
-#petList{display:grid;gap:7px;margin-bottom:14px}
-#petList p{margin:0;text-align:center;font-size:13px}
-#petList button::before{content:"♥";color:var(--heart);font:900 22px/1 system-ui}
-#foodStored{display:block;font-size:13px;text-align:center;margin-bottom:12px}
-#fishingHud{position:absolute;bottom:var(--bottom);left:50%;transform:translateX(-50%);padding:7px;border-radius:21px;text-align:center;width:max-content;max-width:calc(100% - 24px)}
-#fishNote{display:block;max-width:min(400px,85vw);margin:3px auto 9px}
-#cast{background:#117654;color:white;min-width:96px}
-#fishingHud button{padding:8px 12px;font-size:14px;min-height:44px}
-#fishTiming{width:max-content;max-width:100%;margin:0 auto 8px;padding:3px 10px;border:1px solid #8eae9f;border-radius:12px;background:#e9eee3;color:#183f35;font-size:13px}
-#fishTiming[data-phase=reel]{border-color:#195742;background:#caefba;color:#133726;font-weight:900}
-#fishCue{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-#fishLog{margin:0 4px 8px;padding:2px 0;list-style:none;text-align:left;font-size:12px;max-height:32dvh;overflow:auto}
-#fishLog li{display:flex;justify-content:space-between;flex-wrap:wrap;column-gap:12px;padding:3px 5px;border-bottom:1px solid #244a3825}
-#fishLog li span{font-weight:600}
-.fishing:has(#fishTiming:not([hidden])) #pad{bottom:calc(var(--bottom) + 160px)}
-.fishing:has(#fishLog:not([hidden])) #pad{visibility:hidden}
-@media(pointer:coarse) and (orientation:landscape){.fishing:has(#fishTiming:not([hidden])) #pad{bottom:var(--bottom)}}
-@media(max-width:420px){
- #fishingHud button{padding-inline:8px}
- #cast{min-width:72px}
-}
-@media(max-width:380px){
- #resources{max-width:136px}
- #foraging{width:calc(100% - 178px)}
- #foraging button{font-size:13px;padding:7px 8px}
-}
-@media(max-height:510px){
- #foraging{top:65px}
- #foraging button{min-height:44px;padding:4px 9px}
-}
-@media(pointer:coarse){
- .fishing #pad{bottom:calc(var(--bottom) + 134px)}
-}
-@media(pointer:coarse) and (orientation:landscape){
- .fishing #pad{bottom:var(--bottom)}
- #fishingHud{left:calc(50% + 55px);max-width:calc(100% - 155px)}
-}
-@media(pointer:coarse){.walking #notice{bottom:calc(var(--bottom) + 77px);left:auto;right:12px;max-width:calc(100% - 140px);transform:none;font-size:13px}}
-#add[aria-pressed=true]{background:#117654;color:#fff}
-#remove[aria-pressed=true]{background:#bd432f;color:#fff}
-#undo{margin-left:5px;position:relative}
-#undo::before{content:"";width:1px;height:60%;background:#97a79c;position:absolute;left:-4px}
-#hint{bottom:calc(var(--bottom) + 84px);font-size:14px;padding:8px 15px;border-radius:24px;text-align:center;width:max-content;max-width:calc(100% - 28px);pointer-events:none}
-#aim{top:50%;transform:translate(-50%,-50%);font-size:25px;color:white;text-shadow:0 1px 3px #000;pointer-events:none}
-#saveAlert{top:72px;right:15px;padding:7px 11px;border-radius:12px;pointer-events:none}
-#resources{top:max(73px,calc(env(safe-area-inset-top) + 59px));left:max(15px,env(safe-area-inset-left));border-radius:14px;padding:9px 12px;width:168px;pointer-events:auto;font-size:12px}
-#resources output{float:right;font-variant-numeric:tabular-nums}
-progress{display:block;width:100%;height:8px;margin:5px 0 8px;accent-color:#cf7216}
-#energy{accent-color:#117654;margin-bottom:0}
-#pad{bottom:calc(var(--bottom) + 98px);left:max(20px,env(safe-area-inset-left));width:100px;height:100px;border-radius:50%;display:grid;place-items:center;background:#173f3a60;border:2px solid #fff9;touch-action:none}
-#pad span{display:grid;place-items:center;width:48px;height:48px;background:var(--paper);border-radius:50%;box-shadow:var(--shadow)}
-@media(pointer:fine){#pad{display:none}}
-@media(pointer:coarse){
- .walking:not(.stretching) #hint{display:none}
- .walking.stretching #hint{top:77px;bottom:auto}
- .walking.stretching #resources:not([hidden])~#hint{top:171px}
-}
-dialog{width:min(410px,94vw);max-height:90dvh;color:var(--ink);padding:18px 20px;border-radius:26px;overscroll-behavior:contain}
-dialog::backdrop{background:#102f365c}
-dialog h2{margin:0;font-size:24px;letter-spacing:-.03em}
-dialog p{font-size:14px;font-weight:550;line-height:1.5}
-.row{display:flex;align-items:center;justify-content:space-between;gap:8px}
-.tools{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:14px 0}
-.tools button{padding:9px 5px;font-size:14px}
-#colors{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:12px}
-#colors button{padding:6px 3px;font-size:12px;display:block;background:transparent;border:2px solid transparent}
-#colors button.active{border-color:#117654;background:#e0f3dc}
-#colors i{display:block;background:var(--color);width:30px;height:25px;margin:0 auto 4px;box-shadow:inset 0 -5px #0002;border-radius:9px}
-summary{padding:13px 2px}
-details{border-top:1px solid #173f3a26}
-details button{font-size:13px;margin:3px 0;padding:8px 12px}
-#limited[aria-pressed=true],#stretch[aria-pressed=true]{background:#117654;color:#fff}
-#saved{display:block;margin-top:12px;font-weight:550;font-size:12px}
-#call{pointer-events:none;transform:translate(-50%,-100%);background:#fff8dc;color:#153e44;padding:5px 12px;border-radius:14px;border:2px solid #153e44;box-shadow:0 2px #153e4444;animation:call 2.4s both}
-#call::after{content:"";position:absolute;background:#fff8dc;width:9px;height:9px;bottom:-6px;left:calc(50% - 5px);border:solid #153e44;border-width:0 2px 2px 0;transform:rotate(45deg)}
-@keyframes call{0%,100%{opacity:0}10%,80%{opacity:1}}
-@media(max-width:540px){
- footer{width:min(350px,calc(100% - 24px))}
- footer button{flex:1;min-width:0;padding:5px 0;font-size:14px;gap:2px;flex-direction:column}
- .mouse footer svg{display:none}
- #hint{font-size:13px}
-}
-@media(max-height:510px){
- :root{--bottom:9px}
- header{top:8px}
- footer{padding:4px}
- footer button{min-height:46px;font-size:15px}
- #hint{bottom:calc(var(--bottom) + 63px);padding:5px 12px}
- #resources{top:65px;font-size:11px;width:150px;padding:6px 11px}
- #pad{bottom:var(--bottom)}
-}
-#cameraHud{position:absolute;inset:0;pointer-events:none}
-#finder{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:min(91vw,87vh,calc(133.33vh - 192px));aspect-ratio:4/3;border-radius:12px;outline:2px solid #fff8dcaa;box-shadow:0 0 0 160vmax #072c39a3}
-#finder::before,#finder::after{content:"";position:absolute;inset:0 33.333%;border-inline:1px solid #ffffff48}
-#finder::after{inset:33.333% 0;border:0;border-block:1px solid #ffffff48}
-#focus{position:absolute;transform:translate(-50%,-50%);width:16%;aspect-ratio:1;border:2px solid #fffedb;border-radius:16%;box-shadow:0 0 0 1px #122f3566,inset 0 0 0 1px #122f3566}
-#photoNote,#photoTools{color:#fff;position:absolute;left:50%;transform:translateX(-50%);background:#102f36f5;padding:9px 16px;border-radius:14px;text-align:center;white-space:nowrap}
-#photoNote{top:4%;line-height:1.45}
-#photoNote span{font-size:12px;color:#b9e4db;display:block}
-#photoTools{display:flex;gap:4px;bottom:4%;pointer-events:auto;padding:6px}
-#shoot{background:#fff2c9;color:#153e44}
-#photoTools button{padding:11px 15px}
-body.framing :is(header,footer,#resources,#aim,#hint,#notice,#call,#pad,#saveAlert,#foraging){display:none!important}
-body.framing canvas{cursor:grab}
-body.framing canvas:active{cursor:grabbing}
-dialog h2{margin:0}
-dialog.album{width:min(92%,740px);max-width:740px;text-align:center}
-#plates{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:18px 0}
-#plates figure{margin:0;background:#fff3d4;border-radius:12px;padding:7px;color:#143d41;overflow:hidden}
-#plates img,#plates .empty{display:grid;place-items:center;width:100%;aspect-ratio:4/3;border-radius:8px;background:#b2d6c2;color:#375e61;font-size:20px}
-#plates figcaption{padding:7px 0 1px}
-#plates button{padding:5px 10px;font-size:12px;text-decoration:underline}
-#plates button:hover{background:#1233}
-#photoStorage{display:block;color:#22554d;font-size:12px;margin:5px}
-@media(max-height:500px){#photoNote{top:2%;padding:5px 12px}#photoTools{bottom:2%}}
-@media(max-width:600px){#photoNote,#photoTools{font-size:12px}#photoTools button{padding:10px 7px}
-dialog.album{padding:15px}#plates{grid-template-columns:1fr}#plates figure{display:grid;grid-template-columns:1fr 1fr;place-items:center}
-#plates :is(img,.empty){grid-row:1/3}#plates .empty{font-size:15px}}
-
- .phoneMeterHint{display:none}
-/* A short shared control shelf leaves the middle of the phone for the world. */
-@media (pointer:coarse) and (max-width:600px), (pointer:coarse) and (max-height:480px){
- .phoneMeterHint{display:block}
- :root{--bottom:max(10px,env(safe-area-inset-bottom));--hudLeft:max(10px,env(safe-area-inset-left));--hudRight:max(10px,env(safe-area-inset-right))}
- header{top:max(8px,env(safe-area-inset-top));left:var(--hudLeft);right:var(--hudRight)}
- header h1{font-size:19px;max-width:calc(100% - 123px)}
- nav{gap:5px}
- nav button{min-height:44px;padding:5px 10px;border-radius:12px;font-size:14px}
- nav svg{width:19px;height:19px}
- #help{width:44px}
- #resources{top:calc(max(8px,env(safe-area-inset-top)) + 51px);left:var(--hudLeft);width:min(225px,calc(100% - 20px));max-width:none;display:grid;grid-template-columns:1fr 1fr;gap:4px 10px;padding:6px 9px;border-radius:14px;font-size:12px}
- #resources > div{min-width:0}
- #resources[data-limited=true]{grid-template-columns:1fr;width:min(114px,calc(100% - 20px))}
- #resources[data-limited=true][data-tired=true]{grid-template-columns:1fr 1fr;width:min(225px,calc(100% - 20px))}
- #resources:not([data-limited=true]) .phoneMatter,
- #resources:not([data-limited=true]) .phoneStamina,
- #resources:not([data-tired=true]) .phoneStamina{display:none}
- #resources:not([data-limited=true]):not(:has(#eat:not([hidden]))){display:none}
- #resources:not([data-limited=true]):has(#eat:not([hidden])){width:max-content;padding:0;border:none;box-shadow:none;background:transparent;grid-template-columns:1fr}
- #resources:not([data-limited=true]) #eat{margin:0;padding:4px 12px}
-
- #resources :is(label,output){white-space:nowrap}
- #resources output{float:none;display:block;font-size:11px;opacity:.88}
- #resources progress{height:5px;margin:3px 0 0}
- #resources #eat{grid-column:1/-1;min-height:44px;margin:2px 0 0;padding:4px 8px}
- footer{bottom:var(--bottom);padding:4px;gap:2px;border-radius:19px;width:min(300px,calc(100% - 20px))}
- footer button{flex:1;min-width:44px;min-height:46px;border-radius:12px;padding:4px 3px;font-size:13px;gap:2px;flex-direction:column}
- footer svg{width:18px;height:18px}
- #undo{margin-left:2px}
- #undo::before{left:-3px;height:45%}
- .walking footer{left:auto;right:var(--hudRight);transform:none;width:min(224px,calc(100% - var(--hudLeft) - var(--hudRight) - 86px))}
- .walking:not(.fishing) #pad{left:var(--hudLeft);bottom:var(--bottom);width:74px;height:74px}
- #pad span{width:40px;height:40px}
- #foraging{top:auto;right:var(--hudRight);bottom:calc(var(--bottom) + 65px);width:min(176px,calc(100% - 118px));gap:5px}
- #foraging button{min-height:44px;padding:5px 9px;font-size:13px}
- #pouch{padding:4px 7px;font-size:11px}
- #hint{bottom:calc(var(--bottom) + 64px);padding:5px 9px;max-width:calc(100% - 24px)}
- .walking #notice{top:calc(max(8px,env(safe-area-inset-top)) + 118px);bottom:auto;left:50%;right:auto;transform:translateX(-50%);max-width:calc(100% - 20px);padding:6px 10px}
- .walking.stretching #resources:not([hidden])~#hint{top:125px}
- #saveAlert{top:calc(max(8px,env(safe-area-inset-top)) + 51px);right:var(--hudRight);font-size:11px;padding:5px 7px}
-}
-@media (pointer:coarse) and (orientation:landscape) and (max-height:480px){
- #resources{top:max(8px,env(safe-area-inset-top));left:50%;transform:translateX(-50%)}
-}
-</style>
-<link rel="stylesheet" href="kitchen.css">
-<canvas aria-label="Matter Meadows island"></canvas><div id="call" hidden></div>
-<header>
- <h1>Matter Meadows</h1>
- <nav>
-  <button id="view" aria-label="Walk" disabled>
-   <svg class="drawOnly" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 13 4 12Q2 3 7 4q4 1 1 9Zm-4 2 3 .8-.3 2-3-.8zm12-5 4-1q2-8-3-7-4 1-1 8Zm4 2-3 .8.3 2 3-.8z" fill="currentColor" stroke-width="1.5"/></svg>
-   <svg class="walkOnly" viewBox="0 0 24 24" aria-hidden="true"><path d="m4 15 12-12 5 5-12 12-6 1Zm9-9 5 5"/></svg>
-   <span id="viewLabel">Walk</span>
-  </button>
-  <button id="help" aria-label="More" title="More" disabled>
-   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h0m7 0h0m7 0h0"/></svg>
-  </button>
- </nav>
-</header>
-<div id="resources" hidden>
- <div class="phoneMatter"><label for="mass">Matter</label><output id="amount"></output><progress id="mass" max="100" value="50"></progress></div>
- <div class="phoneStamina"><label for="energy">Stamina</label><output id="points"></output><progress id="energy" max="100" value="100"></progress></div>
- <button id="eat" hidden><span id="eatLabel">Eat</span><span class="mouseKey" aria-hidden="true">G</span></button>
-</div>
-<aside id="foraging" aria-label="Food and pets" hidden>
- <button id="feed" hidden>
-  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22C8 18 1 14 1 8a6 6 0 0 1 11-3 6 6 0 0 1 11 3c0 6-7 10-11 14"/></svg>
-  <span><span id="feedLabel">Feed</span><small id="offer"></small></span>
-  <span class="mouseKey" aria-hidden="true">T</span>
- </button>
- <button id="pick" hidden><span id="pickLabel">Pick berries</span><span class="mouseKey" aria-hidden="true">X</span></button>
- <output id="pouch" hidden></output>
-</aside>
-<aside id="kitchenHud" aria-label="Meadow kitchen" hidden>
- <div class="kitchen-head"><strong id="kitchenTarget">Meadow kitchen</strong><button id="kitchenLeave" aria-label="Put kitchen tools away" title="Put kitchen tools away">×</button></div>
- <p id="kitchenCue"></p>
- <button type="button" id="kitchenAction" hidden></button>
- <div class="kitchen-bag"><output id="kitchenPocket" aria-label="Water, firewood and produce held"></output><button id="kitchenBook">Dish book</button></div>
-</aside>
-<span id="kitchenBadge" aria-hidden="true" hidden></span>
-<div id="fishingHud" hidden>
- <div id="fishNote" role="status"></div>
- <p id="fishTiming" aria-hidden="true" hidden>Match the rings</p>
- <span id="fishCue" role="status"></span>
- <ul id="fishLog" aria-label="Catch log" hidden></ul>
- <button id="fishLogBtn" type="button" aria-label="Catch log" aria-expanded="false" aria-controls="fishLog">Log 0/4</button>
- <button id="shore">To shore</button>
- <button id="cast">Cast</button>
- <button id="stopFishing">Done</button>
-</div>
-<div id="saveAlert" role="status" hidden></div>
-<div id="pad" aria-label="Drag to walk"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v20M2 12h20M9 5l3-3 3 3M5 9l-3 3 3 3m14-6 3 3-3 3M9 19l3 3 3-3"/></svg></span></div>
-<div id="cameraHud" hidden>
- <div id="finder"><div id="focus" hidden></div></div>
- <div id="photoNote"><strong id="subject"></strong><span id="cue">Drag to aim · Tap to shoot</span></div>
- <div id="photoTools"><button id="back">Back</button><button id="shoot">Take photo</button><button id="albumBtn">Album <span id="tally"></span></button></div>
-</div>
-<div id="aim" hidden>+</div>
-<div id="notice" role="status" hidden></div>
-<div id="hint" role="status">Making your meadow…</div>
-<footer aria-label="Draw tools">
- <button id="add" aria-pressed="true">
-  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16M4 12h16"/></svg>Add <span class="mouseKey" aria-hidden="true">Right</span>
- </button>
- <button id="remove" aria-pressed="false">
-  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16"/></svg>Remove <span class="mouseKey" aria-hidden="true">Left</span>
- </button>
- <button id="undo" disabled>
-  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 4-6 6 6 6M3 10h11a6 6 0 0 1 0 12h-3"/></svg>
-  <span id="undoLabel">Undo</span>
- </button>
-</footer>
-<dialog>
- <section id="guide">
-  <div class="row"><h2>More</h2><button id="done" aria-label="Close" autofocus><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div>
-  <div id="colors" aria-label="Materials"></div>
-  <div class="tools">
-   <button id="stretch" aria-pressed="false" disabled>
-    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12h20M7 7l-5 5 5 5M17 7l5 5-5 5"/></svg>Stretch
-   </button>
-   <button id="home">Back home</button>
-   <button id="journalBtn" disabled>Camera <span id="found">0/5</span></button>
-   <button id="journalOpen">Photo album</button>
-   <button id="fish" aria-pressed="false" disabled>Go fishing</button>
-   <button id="kitchenToggle" aria-pressed="false" disabled>Meadow kitchen</button>
-   <button id="unstick" class="walkOnly">Get unstuck</button>
-  </div>
-  <output id="foodStored" hidden></output>
-  <div id="petList" role="group" aria-label="Your pets" hidden></div>
-  <details id="instructions">
-   <summary>How to play</summary>
-   <p>Left-click to remove and right-click to add in both Draw and Walk. On touch, pick Add or Remove, then tap or drag. Trace over the top to grow a wall. Undo fixes one whole stroke.</p>
-   <p>Draw can dig 6 m below the original ground. In Walk, dig within 6 m of you. Move the view with two fingers, a middle drag or Space and drag. Pinch or scroll to zoom. Walk lets you explore on foot. If you fall in a hole, choose More → Get unstuck. Choose Draw to come back.</p>
-   <p>Stretch (V) joins two solid spots with a strip of your material. Pick points 1–12 m apart and keep the rise at or below half the distance. Scroll to change the width. Pick Add or Remove to finish.</p>
-   <p>Want a pet? Walk up to berries or mushrooms. Choose Pick (X), then face an animal and choose Feed (T). Up to two animals can follow you. Look for their hearts. In More, choose which pet to let roam by its coat colour and heart. Current and former pets are safe.</p>
-   <p>Go fishing in More. Choose To shore if you need water. Cast and wait for a bite. Reel when the shrinking ring around the float meets its target. A closer match lands a better-quality fish. Open Log to see which fish you have found. Eat your catch or offer it to a penguin or fox to make friends.</p>
-   <p>Camera (P) takes pictures of the island. Drag to aim. Look for rabbits, foxes, chicks, penguins and sheep, then open your album (J).</p>
-  </details>
-  <details class="walkOnly" id="advanced">
-   <summary>Walking tools</summary>
-   <button id="axis">↑ Vertical</button>
-   <button id="shape">Sphere</button>
-   <button id="radius">1 m</button>
-   <button id="gravity">Gravity · Normal</button>
-   <button id="look">F · Mouse look</button>
-   <button id="limited" aria-pressed="false">Resource limits: off</button>
-   <p class="phoneMeterHint">On phones, the meters appear when they matter: Matter in Walk with resource limits on, and Stamina when it is below full in that mode.</p>
-   <p id="flight"></p>
-   <p>Drag the pad to walk and the scene to look. Tap to sculpt. On a keyboard use WASD, F for mouse look, Esc to release, Shift to sprint, C to duck, Space to jump. Double-tap Space to fly. Space rises, Shift descends, E speeds up. H returns home.</p>
-   <p>Hold left to remove, right to add. B toggles vertical or surface growth, Q smooths, R changes shape, 1–8 pick materials. Scroll for width. Alt snaps. Z undoes.</p>
-   <p>Sprint or jump to spend stamina. Push the thumb pad to its edge to sprint. Press G or tap Eat to use one berry, mushroom or fish for up to 35 stamina. Rest also works. With resource limits on, low stamina slows you down, building costs matter and you can eat nearby wild animals if your food runs out.</p>
-  </details>
-  <details id="islandSettings">
-   <summary>Island</summary>
-   <button id="new">New island</button>
-  </details>
-  <small id="saved">Generating island…</small>
- </section>
- <section id="kitchenPanel" hidden>
-  <div class="row"><h2 id="kitchenTitle">Meadow kitchen</h2><button id="kitchenClose" aria-label="Close kitchen">×</button></div>
-  <p id="kitchenPanelNote" role="status"></p>
-  <div id="kitchenControls" class="kitchen-controls"></div>
-  <div id="kitchenContents"></div>
- </section>
- <section id="album" hidden>
-  <h2>Wildlife journal</h2>
-  <div id="goal"></div>
-  <div id="plates"></div>
-  <small id="photoStorage"></small>
-  <button id="closeAlbum" class="active">Close journal</button>
- </section>
-</dialog>
-<script src="vendor/three.min.js"></script>
-<script src="field.js"></script>
-<script src="support.js"></script>
-<script src="bamboo.js"></script>
-<script src="wildlife.js"></script>
-<script src="butterflies.js"></script>
-<script src="drawing.js"></script>
-<script src="bridge.js"></script>
-<script src="journal.js"></script>
-<script src="companion.js"></script>
-<script src="forage.js"></script>
-<script src="fishing.js"></script>
-<script src="kitchen-state.js"></script>
-<script src="kitchen.js"></script>
-<script src="matter.js"></script>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#111e25">
+  <title>Matter Meadows &amp; Moonbloom · Game Picker</title>
+  <link rel="stylesheet" href="./shared/picker.css">
+</head>
+<body>
+  <main>
+    <header>
+      <p class="eyebrow"><span aria-hidden="true">✦</span> Island &amp; orbit</p>
+      <h1>Choose your world</h1>
+      <p class="intro">Make yourself at home on the island, or take off for a moonlit expedition.</p>
+    </header>
+    <div class="games" aria-label="Games">
+      <a class="game meadow" href="./meadows/">
+        <span class="landscape" aria-hidden="true">
+          <svg viewBox="0 0 420 150" preserveAspectRatio="xMidYMax slice"><rect width="420" height="150" fill="#a7dbcd"/><circle cx="319" cy="37" r="23" fill="#fff1b3"/><path d="M0 91 70 57 122 73 186 34l71 42 79-31 84 34v71H0Z" fill="#77b796"/><path d="M0 109q86-43 164-20t129 5q75-30 127 6v50H0Z" fill="#3c8b70"/><path d="M0 132q99-18 167 0t253-12v30H0Z" fill="#a9bd75"/><path d="M190 141h38m-31 5 23-11m-20 0 20 11" stroke="#543b34" stroke-width="3" stroke-linecap="round"/><path d="M207 138q-19-6 0-22 0 9 6 8 7 8-6 14Z" fill="#e17336"/><path d="M207 139q-8-3 1-10 5 5-1 10Z" fill="#ffdd7c"/></svg>
+        </span>
+        <span class="details">
+          <span class="kicker">01 · Island</span>
+          <strong>Matter Meadows</strong>
+          <span class="description">Shape your island, fish by the shore, then cook at the meadow campfire.</span>
+          <span class="play">Enter the meadows</span>
+        </span>
+      </a>
+      <a class="game moon" href="./space/">
+        <span class="landscape" aria-hidden="true">
+          <svg viewBox="0 0 420 150" preserveAspectRatio="xMidYMax slice"><rect width="420" height="150" fill="#253856"/><g fill="#f9e4ae"><circle cx="53" cy="33" r="1.6"/><circle cx="95" cy="62" r="2"/><circle cx="190" cy="33" r="1.5"/><circle cx="373" cy="37" r="2"/><circle cx="340" cy="65" r="1.5"/><circle cx="136" cy="28" r="2"/></g><circle cx="293" cy="53" r="33" fill="#dec5e8"/><path d="M260 59q29 12 65-13m-63 5q30 11 58-17" stroke="#ab8fbd" stroke-width="2" fill="none"/><ellipse cx="293" cy="53" rx="50" ry="10" transform="rotate(-17 293 53)" fill="none" stroke="#e8cdad" stroke-width="2" opacity=".65"/><path d="M0 138 45 112l69 1 46-23 52 15 80 1 42 17 86-7v34H0Z" fill="#655984"/><path d="m0 138 95-10 71 12 88-11 91 9 75-16v28H0Z" fill="#8f82a9"/><path d="m137 104 10-20 11 20-11-3Z" fill="#f4d994"/></svg>
+        </span>
+        <span class="details">
+          <span class="kicker">02 · Space</span>
+          <strong>Moonbloom 3D</strong>
+          <span class="description">Fly through drifting rock, sculpt asteroids and explore out to the Outer Reach.</span>
+          <span class="play">Enter space</span>
+        </span>
+      </a>
+    </div>
+    <p class="footer">The two worlds keep separate saves in this browser.</p>
+  </main>
+</body>
+</html>

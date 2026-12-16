@@ -1,5 +1,5 @@
 const assert=require('node:assert/strict')
-const {newKitchenState,restoreKitchenState,kitchenAction,kitchenStage,kitchenCrops}=require('../kitchen-state')
+const {newKitchenState,restoreKitchenState,kitchenAction,kitchenStage,kitchenCrops}=require('../meadows/kitchen-state')
 const s=newKitchenState(),t=1000
 const move=(type,ms=0,...args)=>kitchenAction(s,type,t+ms,...args)
 assert.equal(move('plant',0,0,0).ok,false)
