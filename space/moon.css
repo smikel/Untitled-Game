@@ -28,3 +28,5 @@ footer{bottom:max(14px,env(safe-area-inset-bottom));left:max(15px,env(safe-area-
 @media (max-height:510px) and (pointer:coarse){
  .orbit-deck{bottom:100px}
 }
+
+.terrarium-panel{display:flex;align-items:center;justify-content:space-between;gap:5px;pointer-events:auto;font-size:.74rem;color:var(--soft)}.terrarium-panel button{padding:0 6px;flex:none;font-size:.72rem}

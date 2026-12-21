@@ -104,6 +104,47 @@ for(const [i,r,a,size,phase] of [[0,1,.9,1.62,17],[1,1,3.68,1.95,19],[2,2,1.5,1.
   [0x344761,0x4c4669,0x3b5064][r-1],[0xb8b1bd,0x9ca0ce,0x8caebe][r-1]);
  moving.push({body,path,phase:a});
 }
+// Two work faces on the same moving rock. The objective reads the saved
+// density field, so Undo and later garden edits cannot leave a false bloom.
+const terrarium=moving[6].body;
+function faceDepth(side){
+ for(let d=6;d>0;d-=.05)if(M.solid(terrarium.field,[0,0,side*d]))return d;
+ return 0;
+}
+const cutGoal=faceDepth(1)-.46, soilGoal=faceDepth(-1)+.48;
+const terrariumBloom=new T.Group();
+terrarium.mesh.add(terrariumBloom);
+for(const [x,y,c] of [[0,0,0xffb2dd],[-.38,.26,0xb9ffcd],[.36,-.23,0xffdd91]]){
+ mesh(new T.CylinderGeometry(.033,.059,.48,7),soft(0x72d39d),v(x,y,-.08),terrariumBloom).rotation.x=Math.PI/2;
+ for(let i=0;i<5;i++){
+  const a=i*Math.PI*2/5;
+  mesh(new T.SphereGeometry(.105,9,6),basic(c),v(x+Math.cos(a)*.155,y+Math.sin(a)*.155,-.37),terrariumBloom);
+ }
+ mesh(new T.SphereGeometry(.085,9,6),basic(0xffec9a),v(x,y,-.44),terrariumBloom);
+}
+let terrariumDock=0;
+function terrariumState(){
+ const cut=!M.solid(terrarium.field,[0,0,cutGoal]);
+ const soil=M.solid(terrarium.field,[0,0,-soilGoal]);
+ return {cut,soil};
+}
+function showTerrarium(){
+ const {cut,soil}=terrariumState(),label=cut&&soil?'Belt terrarium blooming':cut?'Add soil on the green face':'Remove rock for a water pocket';
+ terrariumBloom.visible=cut&&soil;
+ if(terrariumBloom.visible)terrariumBloom.position.z=-faceDepth(-1);
+ if($('terrariumStatus').textContent!==label)$('terrariumStatus').textContent=label;
+ const title=terrariumDock===0?'Dock at terrarium':!cut&&terrariumDock!==1?'Dock at amber face':cut&&terrariumDock!==-1?'Dock at green face':'Leave terrarium';
+ if($('terrariumDock').textContent!==title)$('terrariumDock').textContent=title;
+}
+function dockTerrarium(){
+ const side=terrariumState().cut?-1:1;
+ if(terrariumDock===side){terrariumDock=0;showTerrarium();say('Free flight. You can dock again anytime.');return}
+ const berth=terrarium.pos.clone();berth.z+=side*5.7;
+ if(bodyBlocks(berth)){say('The terrarium berth is blocked. Try again as it moves.');return}
+ position.copy(berth);velocity.set(0,0,0);yaw=side===1?0:Math.PI;pitch=0;
+ setDrift(false,false);terrariumDock=side;showTerrarium();orient();reach();
+ say(side===1?'Amber work face: aim at the rock and remove matter.':'Green work face: add soil to the rock.');
+}
 let simTime=0;
 function moveBelt(time){
  for(const {body,path,phase} of moving){
@@ -251,6 +292,14 @@ function thrust(dt){
  want.copy(forward).multiplyScalar(z).addScaledVector(right,x);
  want.y+=y;
  if(want.lengthSq()>1)want.normalize();
+ if(terrariumDock){
+  if(want.lengthSq()>1e-6){terrariumDock=0;showTerrarium();}
+  else{
+   const berth=flightPosition.copy(terrarium.pos);berth.z+=terrariumDock*5.7;
+   if(bodyBlocks(berth)){terrariumDock=0;showTerrarium();}
+   else{position.copy(berth);return;}
+  }
+ }
  if(!drift){
   // Assisted flight cancels drift on purpose so docking and carving stay easy.
   want.multiplyScalar(speed);
@@ -274,6 +323,7 @@ function thrust(dt){
  }
 }
 function setDrift(on,notify=true){
+ if(on&&terrariumDock){terrariumDock=0;showTerrarium();}
  drift=on;inOrbit=false;physicsCarry=0;
  $('drift').textContent=on?'Drift on':'Assist on';
  $('drift').setAttribute('aria-pressed',String(on));
@@ -319,7 +369,7 @@ function cargo(){
  seedOrb.visible=progress===0;iceOrb.visible=progress===1;gardenOrb.visible=progress===2;
  bloomGroup.visible=progress===3;stems.visible=progress===3;
 }
-cargo();
+cargo();showTerrarium();
 function mark(target,element,maxX=.76){
  const look=locate.copy(target).sub(position),back=look.dot(forward)<=.03;
  locate.copy(target).project(camera);
@@ -381,6 +431,7 @@ function sculpt(add=adding){
  if(previous.length>22)previous.shift();
  for(const [i] of changes)b.changed.add(i);
  rebuild(b);
+ if(b===terrarium){showTerrarium();const {cut,soil}=terrariumState();save();say(cut&&soil?'Your terrarium is blooming!':cut?'Water pocket carved. Dock at the green face to add soil.':'Shape both faces to grow the terrarium.');return}
  if(earned)advance();else{save();say(add?'Added asteroid matter.':'Cut asteroid matter.')}
 }
 function useBeacon(){
@@ -403,7 +454,7 @@ function undo(){
   position.copy(origin);velocity.set(0,0,0);
  }
  if(last.reward)progress=last.progress;
- rebuild(last.b);cargo();save();say('Restored the last brush.');
+ rebuild(last.b);cargo();showTerrarium();save();say('Restored the last brush.');
 }
 function selectSculpt(add){
  adding=add;
@@ -414,6 +465,7 @@ function useBrush(add=adding){
  selectSculpt(add);orient();reach();sculpt(add);
 }
 function home(){
+ terrariumDock=0;showTerrarium();
  position.copy(origin);velocity.set(0,0,0);yaw=0;pitch=0;
  setDrift(false,false);
  say('Back at launch. Cargo and sculpted matter are unchanged.');
@@ -421,6 +473,7 @@ function home(){
 $('home').onclick=home;$('stay').onclick=()=>{$('win').hidden=true;canvas.focus()};
 $('interact').onclick=()=>{orient();reach();useBeacon()};
 $('remove').onclick=()=>useBrush(false);$('add').onclick=()=>useBrush(true);$('undo').onclick=undo;
+$('terrariumDock').onclick=dockTerrarium;
 $('drift').onclick=()=>setDrift(!drift);$('orbit').onclick=orbitHere;
 $('loop').onclick=()=>{
  routeOn=!routeOn;$('loop').setAttribute('aria-pressed',String(routeOn));
