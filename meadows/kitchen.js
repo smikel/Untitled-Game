@@ -102,6 +102,57 @@ function createMeadowKitchen(){
   })
  ]
  const camp=stations[0]
+ // Choose from the generator's real trunks using only the stock field. An
+ // edit, Undo or reload must not nominate a replacement reward tree.
+ let timber=null
+ const ribbon=new T.Group();group.add(ribbon);ribbon.visible=false
+ part(ribbon,0xffbc39,box,0,0,0,.16,.22,.10,true)
+ function findTimber(){
+  const possible=[]
+  for(let u=6;u<=10;u++)for(let v=6;v<=10;v++)for(const t of woodland.get(u+','+v)||[]){
+   const dx=camp.x-t.x,dz=camp.z-t.z,r=Math.hypot(dx,dz)
+   if(r<3||r>22||t.y<sea+.25)continue
+   const samples=[]
+   for(let x=-1;x<=1;x++)for(let z=-1;z<=1;z++){
+    const i=index(Math.round(t.x*4)+x,Math.round(t.y*4)+3,Math.round(t.z*4)+z)
+    const [d,m]=baseSample(i)
+    if(d>0&&m===5)samples.push(i)
+   }
+   if(samples.length<3)continue
+   // Reject trunks buried in another canopy or screened by a rock. Use the
+   // stock geometry here so Undo/reload cannot pick another reward source.
+   const stock=(x,y,z)=>baseSample(index(Math.round(x*4),Math.round(y*4),Math.round(z*4)))[0]>0
+   for(const turn of [0,.7,-.7,1.4,-1.4,2.1,-2.1,Math.PI]){
+    const angle=Math.atan2(dx,dz)+turn,ux=Math.sin(angle),uz=Math.cos(angle)
+    const x=t.x+ux*.85,z=t.z+uz*.85,sx=t.x+ux*2.45,sz=t.z+uz*2.45,sy=originalLevel(sx,sz)
+    if(Math.abs(sy-eye-t.y)>1.1||sy-eye<sea+.25||stock(sx,sy,sz))continue
+    let clear=true
+    for(let j=0;j<=20;j++){
+     const f=j/20
+     if(stock(sx+(x-sx)*f,sy+(t.y+.75-sy)*f,sz+(z-sz)*f)){clear=false;break}
+    }
+    if(!clear)continue
+    possible.push({id:'timber',title:'Ribbon tree',tree:t,samples,r,x,z,sx,sz,ground:t.y,rise:.75})
+    break
+   }
+  }
+  return possible.sort((a,b)=>a.r-b.r||a.tree.x-b.tree.x||a.tree.z-b.tree.z)[0]||null
+ }
+ const woodCut=()=>timber&&timber.samples.every(i=>valueAt(i)<=0)
+ function treeTrip(){
+  if(!timber)return
+  const t=timber.tree,angle=Math.atan2(timber.sx-t.x,timber.sz-t.z)
+  for(const turn of [0,.5,-.5,1,-1,2,-2,Math.PI]){
+   const x=t.x+2.45*Math.sin(angle+turn),z=t.z+2.45*Math.cos(angle+turn)
+   const floor=originalLevel(x,z)
+   if(floor-eye<sea+.1||Math.abs(floor-eye-t.y)>1.7||blocked(x,floor+.22,z,false))continue
+   dialog.close();enterMeadow(x,z)
+   const dx=t.x-camera.position.x,dz=t.z-camera.position.z
+   yaw=Math.atan2(-dx,-dz);pitch=Math.atan2(t.y+.75-camera.position.y,Math.hypot(dx,dz))
+   camera.rotation.set(pitch,yaw,0,'YXZ');draw();notice('Gold ribbon · Use Remove on the trunk at ribbon height.');return
+  }
+  notice('The path is blocked. Approach the gold ribbon on foot.')
+ }
  function ground(s){
   const base=originalLevel(s.x,s.z)-eye
   if(base<sea+.18||solid(s.x,base+.71,s.z))return null
@@ -122,7 +173,7 @@ function createMeadowKitchen(){
   try{localStorage.setItem(key,JSON.stringify({seed,unlocked,state}));return true}catch{return false}
  }
  function load(){
-  state=newKitchenState();tool=false;unlocked=false;generation=-1
+  state=newKitchenState();tool=false;unlocked=false;generation=-1;timber=findTimber()
   try{
    const raw=JSON.parse(localStorage.getItem(key))
    if(raw?.seed===seed&&raw.unlocked===true){unlocked=true;state=restoreKitchenState(raw.state)}
@@ -144,7 +195,8 @@ function createMeadowKitchen(){
    if(drawing.active)drawing.toggle()
   }
   tool=true;unlocked=true;save()
-  if(Math.hypot(camera.position.x-64,camera.position.z-66)>14)go()
+  camera.updateMatrixWorld()
+  if(Math.hypot(camera.position.x-64,camera.position.z-66)>14&&!(timber&&Math.hypot(camera.position.x-timber.x,camera.position.z-timber.z)<5)&&!flaskShoreTarget(false))go()
   else draw()
  }
  function leave(){
@@ -153,8 +205,12 @@ function createMeadowKitchen(){
  }
  function plotIndex(s){return Number(s.id.at(-1))}
  function status(s,now=Date.now()){
-  if(!s)return {title:'Meadow kitchen',detail:'Look at the seed patch, spring, beds, wood or fire.',action:''}
+  if(!s)return {title:'Meadow kitchen',detail:'Look at a kitchen spot or down at nearby shore water.',action:''}
   if(s.id==='seeds')return {title:s.title, detail:state.seedReady>now?'Seed heads are refilling.':'Gather all three crops to grow.',action:'Gather seeds'}
+  if(s.id==='timber')return woodCut()
+   ?{title:'Cut ribbon tree',detail:'The cut released two pieces of firewood.',action:'Gather firewood'}
+   :{title:s.title,detail:'Use Remove on the trunk at ribbon height, then return with kitchen tools.',action:''}
+  if(s.id==='shoreWater')return {title:s.title,detail:state.water>=3?'Flask full · Three pours ready.':'Your filter flask turns shore water into three garden pours.',action:'Fill flask'}
   if(s.id==='water')return {title:s.title,detail:'Refill your flask for three pours.',action:'Fill flask'}
   if(s.id==='wood')return {title:s.title,detail:state.woodReady>now?'This pile is resting.':state.woodHits?'One more chop splits it.':'Two chops split a log for firewood.',action:'Chop log'}
   if(s.id==='fire'){
@@ -178,6 +234,8 @@ function createMeadowKitchen(){
   label($('kitchenToggle'),tool&&!drawing.active?'Leave kitchen':'Meadow kitchen')
   $('kitchenToggle').setAttribute('aria-pressed',String(tool&&!drawing.active))
   if(group.visible){
+   ribbon.visible=!!timber&&!state.treeWoodTaken
+   if(ribbon.visible)ribbon.position.set(timber.x,timber.ground+timber.rise,timber.z)
    if(generation!==meshVersion){
     generation=meshVersion
     for(const s of stations){
@@ -215,7 +273,13 @@ function createMeadowKitchen(){
     if(score<best){best=score;chosen=s}
    }
   }
-  target=chosen
+  if(group.visible&&ribbon.visible){
+   point.set(timber.x,timber.ground+timber.rise,timber.z)
+   if(visibleScore(point,4)<best)chosen=timber
+  }
+  // The campsite stations take priority when both are in reach.
+  camera.updateMatrixWorld()
+  target=chosen||flaskShoreTarget()
   const info=status(target,now)
   label($('kitchenTarget'),info.title)
   label(cue,info.detail)
@@ -249,8 +313,17 @@ function createMeadowKitchen(){
   if(!active()||dialog.open)return
   update()
   if(!target)return notice('Look at a nearby kitchen spot. Move closer if you need to.')
+  if(target.id==='timber'){
+   if(!woodCut())return notice('Use Remove on the marked trunk first.')
+   const oldWood=state.wood,r=kitchenAction(state,'treeWood')
+   if(r.ok&&!save()){
+    state.wood=oldWood;state.treeWoodTaken=false
+    return notice('Could not save your wood. Nothing was collected; try again.')
+   }
+   draw();notice(r.message);return
+  }
   if(target.id==='seeds')return run('seeds')
-  if(target.id==='water')return run('water')
+  if(target.id==='water'||target.id==='shoreWater')return run('water')
   if(target.id==='wood')return run('chop')
   if(target.id==='fire'){
    if(state.fire!=='lit')return run('fire')
@@ -336,6 +409,10 @@ function createMeadowKitchen(){
   label($('kitchenTitle'),'Meadow kitchen')
   label($('kitchenPanelNote'),'Gather seeds → plant → water → harvest. Chop a log, stack and light the fire, then try a combination.')
   const campButton=control('Go to camp');campButton.onclick=()=>{dialog.close();go()};controls.append(campButton)
+  if(timber&&!state.treeWoodTaken){
+   const visit=control('Find ribbon tree');visit.onclick=treeTrip;controls.append(visit)
+   summary(book,'Remove the real trunk at the gold ribbon. Return with kitchen tools and gather two firewood once per island.')
+  }
   summary(book,'Seeds: '+kitchenCrops.map((c,i)=>c.name+' '+state.seeds[i]).join(' · '))
   summary(book,'Produce: '+kitchenCrops.map((c,i)=>c.name+' '+state.crops[i]).join(' · '))
   summary(book,'Water '+state.water+' / 3 · Firewood '+state.wood)

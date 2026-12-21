@@ -30,6 +30,41 @@ function fishingReadLog(value,worldSeed){
 }
 if(typeof module!=='undefined'&&module.exports)module.exports={fishingTimingAt,fishingGrade,fishingReadLog,fishingSpecies}
 
+// Only consider triangles of the original clipped water mesh, then check the
+// editable terrain again at interaction time. A dry excavation is not water.
+function reachableCoastalWater(from,to,reach){
+  const distance=from.distanceTo(to)
+  if(from.y<sea+.15||distance>reach||solid(to.x,sea-.2,to.z))return false
+  const probe=new T.Vector3()
+  for(let d=0;d<distance;d+=.1){
+   probe.lerpVectors(to,from,d/distance)
+   if(solid(probe.x,probe.y,probe.z))return false
+  }
+  return true
+ }
+function eachCoastalPoint(from,reach,visit){
+  const point=new T.Vector3()
+  for(const tile of ocean.children){
+   if(tile.geometry.boundingSphere.distanceToPoint(from)>reach)continue
+   const v=tile.geometry.attributes.position.array
+   for(let i=0;i<v.length;i+=9){
+    point.set((v[i]+v[i+3]+v[i+6])/3,sea,(v[i+2]+v[i+5]+v[i+8])/3)
+    if(point.distanceToSquared(from)<=reach*reach)visit(point)
+   }
+  }
+}
+function flaskShoreTarget(inView=true){
+ const from=camera.position,range=3.4
+ if(from.y<sea+.15)return null
+ let target=null,best=Infinity
+ eachCoastalPoint(from,range,p=>{
+  const score=inView?visibleScore(p,range):p.distanceTo(from)
+  if(score<best&&reachableCoastalWater(from,p,range)){
+   best=score;target={id:'shoreWater',title:'Shore water',x:p.x,z:p.z,ground:sea,rise:0}
+  }
+ })
+ return target
+}
 function createFishing(){
  const hud=$('fishingHud'),note=$('fishNote'),cast=$('cast'),shore=$('shore')
  const timing=$('fishTiming'),callout=$('fishCue'),logBtn=$('fishLogBtn'),logBody=$('fishLog')
@@ -71,37 +106,19 @@ function createFishing(){
  const rim=Array.from({length:8},(_,i)=>[.76*Math.sin(i*Math.PI/4),.76*Math.cos(i*Math.PI/4)])
  let state='off',spot=null,biteTimer,frame
 
- // The coast is clipped once, before edits. Start with real water triangles,
- // then check the current field too: neither a dry hole nor a filled-in bay works.
- function reachable(from,to){
-  const distance=from.distanceTo(to)
-  if(from.y<sea+.15||distance>reach||solid(to.x,sea-.2,to.z))return false
-  const probe=new T.Vector3()
-  for(let d=0;d<distance;d+=.1){
-   probe.lerpVectors(to,from,d/distance)
-   if(solid(probe.x,probe.y,probe.z))return false
-  }
-  return true
- }
  function waterNear(from){
   // Prefer the water in front, but don't require precise aim on small screens.
   const ideal=new T.Vector3(from.x-3.5*Math.sin(yaw),sea,from.z-3.5*Math.cos(yaw))
-  const point=new T.Vector3()
   let best=null,score=Infinity
-  for(const tile of ocean.children){
-   if(tile.geometry.boundingSphere.distanceToPoint(from)>reach)continue
-   const v=tile.geometry.attributes.position.array
-   for(let i=0;i<v.length;i+=9){
-    point.set((v[i]+v[i+3]+v[i+6])/3,sea,(v[i+2]+v[i+5]+v[i+8])/3)
+  eachCoastalPoint(from,reach,point=>{
     const d=Math.hypot(point.x-from.x,point.z-from.z)
-    if(d<1.25||d>reach)continue
+    if(d<1.25||d>reach)return
     let cost=point.distanceTo(ideal)+Math.abs(d-3.5)
-    if(cost>=score)continue
+    if(cost>=score)return
     // Leave room for the splash, without ruling out a narrow stream.
     if(rim.some(([x,z])=>solid(point.x+x,sea,point.z+z)))cost+=reach
-    if(cost<score&&reachable(from,point)){best=point.clone();score=cost}
-   }
-  }
+    if(cost<score&&reachableCoastalWater(from,point,reach)){best=point.clone();score=cost}
+  })
   return best
  }
  function face(point){
@@ -247,7 +264,7 @@ function createFishing(){
  function castOrReel(){
   if(state==='off'||state==='waiting'||dialog.open||performance.now()<lockUntil)return
   if(state==='bite'){
-   if(!reachable(camera.position,spot))show('ready','Move closer to open water',true)
+   if(!reachableCoastalWater(camera.position,spot,reach))show('ready','Move closer to open water',true)
    else if(!paintedGrade){
     lockUntil=performance.now()+300
     misses++

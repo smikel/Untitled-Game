@@ -55,10 +55,12 @@ A catch gives you one fish. Eat it after a sprint or feed it to a new pet. Pengu
 
 Choose **More → Meadow kitchen**. The camp is by the starting meadow, in the same world as Draw, Walk, the wildlife and the shore. The **Dish book → Go to camp** button brings you back if you wander far away.
 
-1. Look at the coloured wild seed patch and **Gather seeds**. Refill the flask at the blue spring.
+1. Look at the coloured wild seed patch and **Gather seeds**. Refill the flask at the blue spring or at shore water: walk to the water’s edge, look down and choose **Fill flask**. The filter flask holds three garden pours.
 2. Pick a garden bed and plant any seed you have. Water it once, then watch it sprout, fill out and ripen. Leave it to grow while you work on another bed or the fire. Harvest when it is ripe.
 3. Chop the fallen log twice for two pieces of firewood. At the stone ring, build the fire and light it. Each stack heats three cooking batches.
 4. At the fire, try any combination of collected crops and press **Cook**. Each pair tastes different, all three make a bigger pot, and single crops make a tasting bowl. Changing your mind before you press **Cook** does not spend anything. The dish book records discoveries and lets you eat a serving for up to 55 stamina.
+
+**Harvest a standing tree:** In the Dish book choose **Find ribbon tree**. Put the kitchen tools away and use **Remove** on the real trunk at the gold ribbon (left-click on desktop; select Remove and tap on touch). Reopen **More → Meadow kitchen** at the cut and choose **Gather firewood**. The two pieces build one campfire. It is one marked source per island: Undo can restore its terrain but never grants extra firewood. The fallen log still works separately.
 
 Walk and turn as usual. While using kitchen tools, **E**, a tap on the scene, or the context button acts on the highlighted nearby spot. Choose **Add** or **Remove** to put the kitchen tools away and sculpt again. Kitchen progress is stored locally with this island, apart from terrain and pets; it is reset with **New island**.
 

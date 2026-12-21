@@ -14,13 +14,14 @@ const kitchenRecipes=[
 ]
 const KITCHEN_LIMIT=9,KITCHEN_PLOTS=3
 function newKitchenState(){
- return {seeds:[0,0,0],crops:[0,0,0],water:0,wood:0,woodHits:0,woodReady:0,seedReady:0,
+ return {seeds:[0,0,0],crops:[0,0,0],water:0,wood:0,woodHits:0,woodReady:0,seedReady:0,treeWoodTaken:false,
   plots:[null,null,null],fire:'empty',heat:0,dishes:{},seen:[]}
 }
 function restoreKitchenState(raw){
  const base=newKitchenState()
  if(!raw||typeof raw!=='object')return base
  const safe=(n,max=KITCHEN_LIMIT)=>Number.isInteger(n)?Math.min(max,Math.max(0,n)):0
+ base.treeWoodTaken=raw.treeWoodTaken===true
  const date=n=>Number.isSafeInteger(n)&&n>0?n:0
  for(const key of ['seeds','crops'])if(Array.isArray(raw[key]))base[key]=base[key].map((_,i)=>safe(raw[key][i]))
  for(const key of ['wood','water','woodHits','heat'])base[key]=safe(raw[key],{wood:KITCHEN_LIMIT,water:3,woodHits:1,heat:3}[key])
@@ -59,6 +60,12 @@ function kitchenAction(state,action,now=Date.now(),arg,other){
   if(state.water>=3)return fail('Your flask already has three pours.')
   state.water=3
   return done('Flask filled. One pour wakes up one seed.')
+ }
+ if(action==='treeWood'){
+  if(state.treeWoodTaken)return fail('You already gathered wood from this tree.')
+  if(state.wood>KITCHEN_LIMIT-2)return fail('Make room for two pieces of firewood first.')
+  state.wood+=2;state.treeWoodTaken=true
+  return done('Gathered two firewood from the marked tree. Build a campfire with them!')
  }
  if(action==='chop'){
   if(now<state.woodReady)return fail('That pile is resting. Try the garden while you wait.')
